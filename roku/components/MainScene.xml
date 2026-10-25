@@ -4,6 +4,7 @@
   <script type="text/brightscript" uri="pkg:/source/HomeData.brs" />
   <script type="text/brightscript" uri="pkg:/source/TitleData.brs" />
   <script type="text/brightscript" uri="pkg:/source/Config.brs" />
+  <script type="text/brightscript" uri="pkg:/source/ProgressData.brs" />
   <script type="text/brightscript" uri="MainScene.brs" />
   <script type="text/brightscript" uri="HistoryController.brs" />
   <script type="text/brightscript" uri="pkg:/source/SubtitleLabels.brs" />

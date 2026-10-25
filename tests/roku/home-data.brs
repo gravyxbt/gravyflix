@@ -61,6 +61,10 @@ sub Main()
     check(categories[6].items[0].movieData.id = 2, "Unknown genre goes to Uncategorized")
     malformed = BuildHomeRows([{id:9,title:"Broken",genres:"Comedy"}])
     check(malformed[2].title = "Uncategorized", "Invalid genres do not crash library")
+    continuation = BuildContinueEntries([{id:1,title:"Movie",resume_position:200,duration:1200},
+        {id:2,title:"Completed",completed:true,resume_position:0,duration:1200},
+        {id:"show",title:"Show",kind:"show",continue_watching:true}])
+    check(continuation.Count() = 2, "Delta builds only eligible Continue Watching entries")
     print "PASS: Home data adapter"
 end sub
 

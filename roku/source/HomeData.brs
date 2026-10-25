@@ -150,3 +150,18 @@ function BuildHomeRows(movies as object) as object
     end if
     return rows
 end function
+
+' A progress delta only needs Continue Watching, not every genre and search shelf.
+function BuildContinueEntries(movies as object) as object
+    entries = []
+    for each movie in movies
+        eligible = movie.kind = "show" and movie.continue_watching = true
+        if movie.kind <> "show"
+            position = MediaNumber(movie.resume_position)
+            eligible = movie.completed <> true and position > 15 and MediaNumber(movie.duration) > position + 30
+        end if
+        if eligible then entries.Push(MoviePresentation(movie))
+    end for
+    entries.SortBy("historySort", "r")
+    return entries
+end function

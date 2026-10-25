@@ -21,7 +21,7 @@ output="$(./node_modules/.bin/brs --root tests/roku roku/source/HomeActions.brs 
 printf '%s\n' "$output"
 [[ "$output" == *"PASS: Home resume actions"* && "$output" != *"FAIL:"* ]]
 
-output="$(./node_modules/.bin/brs --root tests/roku roku/components/MainScene.brs tests/roku/library-return.brs 2>&1)"
+output="$(./node_modules/.bin/brs --root tests/roku roku/source/ProgressData.brs roku/components/MainScene.brs tests/roku/library-return.brs 2>&1)"
 printf '%s\n' "$output"
 [[ "$output" == *"PASS: Library return navigation"* && "$output" != *"FAIL:"* ]]
 
@@ -59,3 +59,7 @@ printf '%s\n' "$output"
 output="$(./node_modules/.bin/brs --root tests/roku roku/components/HistoryController.brs tests/roku/history-save.brs 2>&1)"
 printf '%s\n' "$output"
 [[ "$output" == *"PASS: History save acknowledgements"* && "$output" != *"FAIL:"* ]]
+
+output="$(./node_modules/.bin/brs --root tests/roku roku/source/ProgressData.brs tests/roku/library-progress.brs 2>&1)"
+printf '%s\n' "$output"
+[[ "$output" == *"PASS: Library progress deltas"* && "$output" != *"FAIL:"* ]]

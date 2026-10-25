@@ -3,7 +3,10 @@
   <interface>
     <field id="url" type="string" />
     <field id="scanUrl" type="string" />
+    <field id="progressOnly" type="boolean" />
+    <field id="knownProgress" type="assocarray" />
     <field id="result" type="assocarray" alwaysNotify="true" />
   </interface>
+  <script type="text/brightscript" uri="pkg:/source/ProgressData.brs" />
   <script type="text/brightscript" uri="ApiTask.brs" />
 </component>

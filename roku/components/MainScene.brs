@@ -15,6 +15,7 @@ sub init()
     m.mode = "library"
     m.loading = false
     m.movies = []
+    m.progressVersions = {}
     m.top.SetFocus(true)
     loadMovies()
 end sub
@@ -38,6 +39,8 @@ sub loadMovies(rescan = false as boolean, preserveLibrary = false as boolean)
     if not preserveLibrary then m.library.statusText = "Loading your library..."
     m.task = CreateObject("roSGNode", "ApiTask")
     m.task.url = ServerUrl() + "/api/library/browse"
+    m.task.progressOnly = preserveLibrary
+    if preserveLibrary and m.progressVersions <> invalid then m.task.knownProgress = m.progressVersions
     if rescan
         m.library.statusText = "Scanning for new movies and episodes..."
         m.task.scanUrl = ServerUrl() + "/api/library/scan"
@@ -57,10 +60,14 @@ sub onMovies()
         m.library.statusText = "Unable to refresh the media library." + Chr(10) + "Server: " + ServerUrl() + Chr(10) + result.error + Chr(10) + "Press OK to retry."
         return
     end if
-    m.movies = result.movies
+    if result.versions <> invalid then m.progressVersions = result.versions
     if m.preserveLibrary
-        m.library.CallFunc("updateCachedMovies", m.movies)
+        if result.movies.Count() > 0
+            m.movies = MergeLibraryProgress(m.movies, result.movies)
+            m.library.CallFunc("updateCachedMovies", result.movies)
+        end if
     else
+        m.movies = result.movies
         m.library.movies = m.movies
     end if
     if m.historyDirty = true and m.mode = "library"
@@ -180,7 +187,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.library.visible = true
         m.mode = "library"
         m.library.CallFunc("focusHome")
-        loadMovies(false, true)
+        if m.historyDirty = true then loadMovies(false, true)
         return true
     end if
     if key = "back" and m.mode = "details" and m.fromShow
@@ -195,7 +202,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.library.visible = true
         m.mode = "library"
         m.library.CallFunc("focusHome")
-        loadMovies(false, true)
+        if m.historyDirty = true then loadMovies(false, true)
         return true
     end if
     return false

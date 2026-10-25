@@ -1,7 +1,7 @@
 sub Main()
     m.top = {titleRequested:0,exitRequested:0,exitUp:0,SetFocus:recordFocus,FindNode:findPreview}
     m.keyboard = {text:"iron",SetFocus:recordFocus}
-    item = {movieData:{id:1,kind:"movie",title:"Iron Man"},progress:0,title:"Iron Man",metadataLine:"2008"}
+    item = {mediaId:"1",movieData:{id:1,kind:"movie",title:"Iron Man"},progress:0,title:"Iron Man",metadataLine:"2008"}
     root = {children:[item],GetChild:childAt,GetChildCount:childCount}
     m.grid = {content:root,itemFocused:0,itemSelected:0,visible:true,SetFocus:recordFocus,HasFocus:hasFocus,ownsFocus:true}
     m.actionFocus = {}
@@ -9,12 +9,15 @@ sub Main()
     m.layoutDelay = {}
     m.zone = "results"
     m.rebuilding = false
+    m.index = [{key:"1",title:"iron man",cast:"original cast",movieData:item.movieData}]
     onResultSelected()
     check(m.top.titleRequested = 1 and m.top.selectedMovie.id = 1, "OK publishes an explicit title command")
     m.grid.ownsFocus = false
     onResultSelected()
     check(m.top.titleRequested = 1, "Hidden grid notifications cannot open titles")
     updateCachedMovies([{id:1,kind:"movie",title:"Iron Man",resume_position:120,duration:1000,cast:["Robert Downey Jr."]}])
+    check(m.index[0].cast = "original cast", "A history update does not rebuild or normalize the search index")
+    check(m.index[0].movieData.resume_position = 120, "Search playback payload still receives fresh progress")
     check(m.keyboard.text = "iron" and m.grid.itemFocused = 0, "Background update preserves query and selected result")
     check(m.top.titleRequested = 1, "Background progress update cannot emit a selection")
     check(m.grid.content.children[0].progress = 0.12, "Progress updates without rebuilding result nodes")

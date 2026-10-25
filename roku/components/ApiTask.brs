@@ -70,7 +70,11 @@ sub fetchMovies()
         end if
     end for
     print "API: received "; movies.Count(); " movies"
-    m.top.result = {movies: movies}
+    previous = m.top.knownProgress
+    if previous = invalid then previous = {}
+    result = LibraryProgressResult(movies, previous, m.top.progressOnly)
+    if m.top.progressOnly then print "API: changed progress for "; result.movies.Count(); " titles"
+    m.top.result = result
 end sub
 
 ' Runs only for an explicit refresh, on this Task thread rather than the UI thread.

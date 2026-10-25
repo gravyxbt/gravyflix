@@ -54,7 +54,7 @@ sub applyQuery()
     for each movie in matches.items
         entry = MoviePresentation(movie)
         item = root.CreateChild("MovieContent")
-        item.SetFields({title:entry.title,description:entry.description,metadataLine:entry.metadataLine,
+        item.SetFields({mediaId:SearchItemKey(movie),title:entry.title,description:entry.description,metadataLine:entry.metadataLine,
             cardImage:entry.cardImage,portraitArt:entry.portraitArt,heroImage:entry.heroImage,
             progress:entry.progress,movieData:movie,homeRowKey:"search"})
         if SearchItemKey(movie) = selectedKey then position = root.GetChildCount() - 1
@@ -178,16 +178,20 @@ function onKeyEvent(key as string, press as boolean) as boolean
 end function
 
 sub updateCachedMovies(movies as object)
-    m.index = BuildSearchIndex(movies)
-    if m.grid.content = invalid then return
+    ' Playback changes progress, not searchable titles/cast/genres. Keep the index.
+    if m.index = invalid then m.index = []
     byId = {}
     for each movie in movies
         byId[SearchItemKey(movie)] = movie
     end for
+    for each entry in m.index
+        if byId.DoesExist(entry.key) then entry.movieData = byId[entry.key]
+    end for
+    if m.grid.content = invalid then return
     m.rebuilding = true
     for i = 0 to m.grid.content.GetChildCount() - 1
         item = m.grid.content.GetChild(i)
-        key = SearchItemKey(item.movieData)
+        key = item.mediaId
         if byId.DoesExist(key)
             movie = byId[key]
             item.movieData = movie

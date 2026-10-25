@@ -1,5 +1,7 @@
 sub Main()
     m.top = {FindNode:findRestart}
+    m.movies = [{id:5,title:"Cached progress"}]
+    m.historyDirty = false
     m.library = {ObserveField:recordObserver,observed:{},visible:false, CallFunc:recordFocus, sentinel:"original rows"}
     m.showBrowser = {ObserveField:recordObserver,observed:{},visible:true, CallFunc:recordFocus}
     m.details = {visible:false}
@@ -8,10 +10,10 @@ sub Main()
     check(not m.library.observed.DoesExist("selectedMovie") and not m.library.observed.DoesExist("playMovie"), "Mutable library payloads never trigger navigation")
     check(m.showBrowser.observed.DoesExist("episodeRequested") and not m.showBrowser.observed.DoesExist("selectedEpisode"), "Episode navigation also requires an explicit command")
     m.mode = "show"
-    m.loading = true
+    m.loading = false
     check(onKeyEvent("back", true), "Back from series is handled")
     check(m.mode = "library" and m.library.visible, "Series returns to library")
-    check(m.task = invalid, "Returning preserves the library while an update is already pending")
+    check(m.task = invalid, "Opening and backing out of a series does not request the catalog")
     check(m.library.called = "focusHome", "Existing library receives focus")
     check(not m.showBrowser.visible, "Series browser is hidden")
     m.mode = "details"
@@ -35,6 +37,26 @@ sub Main()
     m.task.result = {error:"offline"}
     onMovies()
     check(m.library.statusText = "", "Background error does not hide the usable library")
+    m.library.called = "untouched"
+    m.task.result = {movies:[],versions:{}}
+    onMovies()
+    check(m.library.called = "untouched", "Unchanged progress never enters HomeView or SearchView")
+    check(m.movies[0].title = "Updated progress", "Empty delta preserves the cached catalog")
+    m.mode = "details"
+    m.fromShow = false
+    m.historyDirty = true
+    m.loading = true
+    check(onKeyEvent("back", true), "Back remains immediate while a progress request is pending")
+    check(m.historyDirty, "Pending history cannot be lost when a refresh is already running")
+    m.historyDirty = false
+    m.loading = false
+    m.fromShow = false
+    m.task = {marker:"retained API task"}
+    for i = 1 to 200
+        m.mode = "details"
+        check(onKeyEvent("back",true), "Repeated movie Back remains handled")
+    end for
+    check(m.task.marker = "retained API task" and not m.loading, "200 title returns create no API requests or refresh work")
     m.mode = "details"
     onSelected()
     onHeroPlay()

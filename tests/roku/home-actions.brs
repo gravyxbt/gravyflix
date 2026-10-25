@@ -46,7 +46,7 @@ sub Main()
     onNavigation()
     check(m.rows.lastRow = -99, "Empty Shows library does not jump to an invalid shelf")
     check(m.notice.text = "No TV shows in your library yet.", "Empty Shows library explains what happened")
-    originalItem = {homeRowKey:"continue",movieData:{id:9,title:"Movie"},progress:0}
+    originalItem = {mediaId:"9",homeRowKey:"continue",movieData:{id:9,title:"Movie"},progress:0}
     root = {children:[{children:[originalItem],GetChildCount:childCount,GetChild:childAt}],GetChildCount:childCount,GetChild:childAt}
     m.rows = {content:root,focusedItem:originalItem}
     m.search = {CallFunc:recordRefresh}
@@ -79,8 +79,8 @@ sub Main()
     previousTitle = m.top.titleRequested
     onSearchSelected()
     check(m.top.titleRequested = previousTitle + 1 and m.top.selectedMovie.id = 9, "Search opens the existing title page with an explicit command")
-    continuing = {id:"continue",children:[{id:"old",homeRowKey:"continue",movieData:{id:9,kind:"movie",resume_position:120,duration:1000}}],GetChildCount:childCount,GetChild:childAt,RemoveChild:removeNode}
-    allRow = {id:"all",children:[{id:"keep",homeRowKey:"all",movieData:{id:9}}],GetChildCount:childCount,GetChild:childAt}
+    continuing = {id:"continue",children:[{id:"old",mediaId:"9",homeRowKey:"continue",movieData:{id:9,kind:"movie",resume_position:120,duration:1000}}],GetChildCount:childCount,GetChild:childAt,RemoveChild:removeNode}
+    allRow = {id:"all",children:[{id:"keep",mediaId:"9",homeRowKey:"all",movieData:{id:9}}],GetChildCount:childCount,GetChild:childAt}
     m.rows = {content:{children:[continuing,allRow],GetChildCount:childCount,GetChild:childAt,RemoveChild:removeNode},CallFunc:recordAnchor}
     m.search = {CallFunc:recordRefresh}
     m.hero = {CallFunc:recordRefresh}
@@ -89,13 +89,17 @@ sub Main()
     check(m.rows.content.GetChildCount() = 1 and m.rows.content.GetChild(0).id = "all", "Completed movie and empty Continue Watching row are removed")
     check(m.allRow = 0, "Movies navigation is corrected when a preceding shelf disappears")
     check(m.rows.restored.id = 9 and m.top.titleRequested = previousTitle, "Focus anchor is restored without reopening a title")
-    seriesNode = {id:"series-card",homeRowKey:"continue",movieData:show,progress:0}
+    seriesNode = {id:"series-card",mediaId:show.id,homeRowKey:"continue",movieData:show,progress:0}
     shelf = {children:[seriesNode],GetChildCount:childCount,GetChild:childAt}
     m.rows = {content:{children:[shelf],GetChildCount:childCount,GetChild:childAt}}
     nextShow.id = show.id
     updateCachedMovies([nextShow])
     check(m.rows.content.GetChildCount() = 1, "Completed episode does not remove a continuing series")
     check(HomeResumeTarget(seriesNode.movieData).id = 43, "Background update advances the card to the next episode")
+    untouched = {mediaId:"untouched",homeRowKey:"all",progress:0.5}
+    shelf.children.Push(untouched)
+    updateCachedMovies([nextShow])
+    check(untouched.movieData = invalid and untouched.progress = 0.5, "Unchanged cards do not read or rewrite their full movie payload")
     print "PASS: Home resume actions"
 end sub
 
