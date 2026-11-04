@@ -22,6 +22,10 @@ sub Main()
     m.play.text = "Resume"
     onHistorySaved(event)
     check(not m.selected.completed and m.play.text = "Resume", "Late older-session acknowledgement cannot complete a replay")
+    m.profileId = 2
+    m.historyDirty = false
+    onHistorySaved({GetData:oldProfileResult})
+    check(not m.historyDirty, "Late save from another profile does not refresh this profile")
     print "PASS: History save acknowledgements"
 end sub
 function completedResult() as object
@@ -36,3 +40,7 @@ end sub
 sub check(condition as boolean, message as string)
     if not condition then print "FAIL: "; message : stop
 end sub
+
+function oldProfileResult() as object
+    return {profile_id:1,movie_id:9,completed:true,session_id:"old"}
+end function

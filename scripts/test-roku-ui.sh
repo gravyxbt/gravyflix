@@ -63,3 +63,10 @@ printf '%s\n' "$output"
 output="$(./node_modules/.bin/brs --root tests/roku roku/source/ProgressData.brs tests/roku/library-progress.brs 2>&1)"
 printf '%s\n' "$output"
 [[ "$output" == *"PASS: Library progress deltas"* && "$output" != *"FAIL:"* ]]
+
+output="$(./node_modules/.bin/brs --root tests/roku roku/components/ProfileController.brs tests/roku/profiles.brs 2>&1)"
+printf '%s\n' "$output"
+[[ "$output" == *"PASS: Profile switching and cache isolation"* && "$output" != *"FAIL:"* ]]
+output="$(./node_modules/.bin/brs --root tests/roku roku/source/ProfileData.brs roku/components/profiles/ProfilePicker.brs tests/roku/profile-picker.brs 2>&1)"
+printf '%s\n' "$output"
+[[ "$output" == *"PASS: Profile picker navigation"* && "$output" != *"FAIL:"* ]]

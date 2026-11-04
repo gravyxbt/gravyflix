@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#090b12" />
     <title>GRAVYFLIX</title>
-    <link rel="stylesheet" href="/web/style.css?v=3" />
-    <script type="module" src="/web/app.js?v=4"></script>
+    <link rel="stylesheet" href="/web/style.css?v=5" />
+    <script type="module" src="/web/app.js?v=6"></script>
   </head>
   <body>
     <header class="topbar">
@@ -20,6 +20,7 @@
         ><button class="nav" data-view="shows">Shows</button
         ><button class="nav" data-view="search">Search</button>
       </nav>
+      <button id="profile-switch" class="profile-switch" aria-label="Choose profile"><img id="profile-current-art" src="/web/assets/profiles/ember.png" alt="" /><span id="profile-current-name">Profiles</span><span aria-hidden="true">⌄</span></button>
       <a href="/manage" class="icon-button" aria-label="Manage server" style="text-decoration:none">⚙</a>
       <button id="refresh" class="icon-button" aria-label="Refresh library">
         ↻
@@ -67,7 +68,7 @@
           <div>
             <p class="eyebrow">PLAYING ON <span id="tv-name">YOUR TV</span></p>
             <h2 id="now-title"></h2>
-            <p id="state"></p>
+            <p id="state"></p><p id="watching-profile" class="metadata"></p>
           </div>
           <button id="stop">Stop</button>
         </div>
@@ -133,6 +134,22 @@
       </p>
       <button id="confirm-next" class="primary">Yes, keep watching</button
       ><button id="finish-watching">Stop autoplay</button>
+    </dialog>
+    <dialog id="profiles" class="profiles-dialog" aria-labelledby="profile-heading" aria-describedby="profile-subtitle">
+      <div class="profiles-shell">
+        <img class="profiles-brand" src="/web/assets/logo.png" alt="GRAVYFLIX" />
+        <p class="profile-eyebrow">A CINEMA FOR EVERYONE AT HOME</p>
+        <h1 id="profile-heading">Who’s watching?</h1>
+        <p id="profile-subtitle">Your stories. Your place in them.</p>
+        <div id="profile-choices"><div id="profile-list" class="profile-list"></div><button id="profile-manage" class="profile-manage">Manage profiles</button></div>
+        <form id="profile-editor" hidden>
+          <label for="profile-name">Profile name</label><input id="profile-name" maxlength="20" autocomplete="off" required placeholder="What should we call you?" />
+          <p class="profile-avatar-label">CHOOSE YOUR LOOK</p><div id="profile-avatar-options" class="profile-avatar-options"></div>
+          <div class="profile-editor-actions"><button id="profile-save" type="submit" class="primary">Save profile</button><button id="profile-editor-cancel" type="button">Cancel</button></div>
+        </form>
+        <p id="profile-error" role="alert"></p><button id="profile-retry" class="profile-retry" hidden>Refresh profiles</button>
+        <p class="profile-footnote">One library. A different journey for everyone.</p>
+      </div>
     </dialog>
   </body>
 </html>

@@ -7,12 +7,15 @@
   <script type="text/brightscript" uri="pkg:/source/ProgressData.brs" />
   <script type="text/brightscript" uri="MainScene.brs" />
   <script type="text/brightscript" uri="HistoryController.brs" />
+  <script type="text/brightscript" uri="ProfileController.brs" />
+  <script type="text/brightscript" uri="pkg:/source/ProfileData.brs" />
   <script type="text/brightscript" uri="pkg:/source/SubtitleLabels.brs" />
   <script type="text/brightscript" uri="pkg:/source/AutoplayData.brs" />
   <script type="text/brightscript" uri="AutoplayController.brs" />
   <script type="text/brightscript" uri="PrefetchController.brs" />
   <children>
     <HomeView id="library" />
+    <ProfilePicker id="profilePicker" visible="false" />
     <ShowBrowser id="showBrowser" visible="false" />
     <Group id="details" visible="false">
       <Poster id="poster" translation="[64,80]" width="280" height="420" loadDisplayMode="scaleToFit"

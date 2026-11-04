@@ -120,6 +120,10 @@ end sub
 
 sub onNavigation()
     if m.top.statusText <> "" then return
+    if m.nav.activated = "profiles"
+        m.top.profilesRequested++
+        return
+    end if
     if m.nav.activated <> "search" and m.inSearch then hideSearch()
     if m.nav.activated = "movies"
         if m.allRow >= 0
@@ -286,3 +290,7 @@ function HomeItemKey(id as dynamic) as string
     if GetInterface(id, "ifString") <> invalid then return id
     return id.ToStr()
 end function
+
+sub onProfileName()
+    m.nav.profileName = m.top.profileName
+end sub

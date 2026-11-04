@@ -71,6 +71,7 @@ const { chromium, expect } = require("@playwright/test");
       subtitle_active: null,
     };
     const commands = [];
+    await page.route("**/api/profiles", r => r.fulfill({json:[{id:1,name:"Home",avatar:"ember"}]}));
     await page.route("**/api/library/browse", (r) =>
       r.fulfill({ json: library }),
     );
@@ -116,6 +117,7 @@ const { chromium, expect } = require("@playwright/test");
       await r.fulfill({ json: state });
     });
     await page.goto(process.env.WEB_TEST_URL || "http://127.0.0.1:8081");
+    await page.getByRole("button", {name:"Watch as Home",exact:true}).click();
     await expect(page.locator("#hero-title")).toHaveText("Obsession");
     await expect(
       page.getByRole("heading", { name: "Continue Watching" }),

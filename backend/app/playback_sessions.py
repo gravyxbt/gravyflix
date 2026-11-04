@@ -13,6 +13,7 @@ class Start(BaseModel):
     model_config=ConfigDict(extra='forbid')
     movie_id:int=Field(gt=0)
     client_id:str=Field(min_length=1,max_length=80,pattern=r'^[a-zA-Z0-9_-]+$')
+    profile_id:int=Field(default=1,gt=0)
     client_type:Literal['roku','cast']='roku'
     intent:Literal['resume','restart','autoplay']='resume'
 
@@ -25,12 +26,14 @@ class Progress(BaseModel):
     event:Literal['requested','playing','paused','buffering','seek','finished','stopped','error','cancelled','next']|None=None
 
 @router.get('/api/history')
-def history():return store.history()
+def history(request:Request):
+    from .profiles import request_profile
+    return store.history(request_profile(request))
 @router.post('/api/playback/sessions',dependencies=[Depends(authorize)])
 def start(body:Start):
     if body.client_type!='roku':raise HTTPException(403,'Cast sessions are server-owned')
     from .main import get_movie
-    return store.create(get_movie(body.movie_id),body.client_id,body.client_type,body.intent)
+    return store.create(get_movie(body.movie_id),body.client_id,body.client_type,body.intent,body.profile_id)
 @router.post('/api/playback/sessions/{sid}/progress',dependencies=[Depends(authorize)])
 @router.post('/api/playback/sessions/{sid}/end',dependencies=[Depends(authorize)])
 def progress(sid:str,body:Progress):

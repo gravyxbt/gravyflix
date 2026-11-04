@@ -28,7 +28,7 @@ class Preparation:
             self.pending = None
             self.error = None
 
-    def start(self, row, position=0, manual=True, intent='resume', mode='auto'):
+    def start(self, row, position=0, manual=True, intent='resume', mode='auto', profile_id=1):
         # Only one receiver exists. A new request supersedes preparation, never blocks on FFmpeg.
         with self.lock:
             if self.thread and self.thread.is_alive():
@@ -36,13 +36,13 @@ class Preparation:
             self.generation += 1
             generation = self.generation
             self.error = None
-            self.pending = dict(state='PREPARING', active=False, title=row['title'], movie_id=row['id'],
+            self.pending = dict(state='PREPARING', active=False, title=row['title'], movie_id=row['id'],profile_id=profile_id,
                                 preparation_progress=0, preparation_message='Checking playback compatibility')
-            self.thread = threading.Thread(target=self.run, args=(dict(row), position, manual, intent, mode, generation), daemon=True, name='cast-prepare')
+            self.thread = threading.Thread(target=self.run, args=(dict(row), position, manual, intent, mode, generation, profile_id), daemon=True, name='cast-prepare')
             self.thread.start()
             return dict(self.pending)
 
-    def run(self, row, position, manual, intent, mode, generation):
+    def run(self, row, position, manual, intent, mode, generation, profile_id):
         token = None
         sid = None
         ready = False
@@ -53,7 +53,7 @@ class Preparation:
         try:
             row = media_row(row)
             if not current(): return
-            session = watch_history.create(row, 'vizio', 'cast', intent)
+            session = watch_history.create(row, 'vizio', 'cast', intent, profile_id)
             sid = session['session_id']
             if intent == 'resume' and not position: position = session['resume_position']
             plan = decide(row, 'cast', mode)
@@ -81,7 +81,7 @@ class Preparation:
                     # Only command setup is locked. Conversion above never holds this lock.
                     with self.manager.lock:
                         if not current(): return
-                        self.manager._play_movie(row, position, manual, prepared_url=url, session_id=sid, plan=plan, valid=current)
+                        self.manager._play_movie(row, position, manual, prepared_url=url, session_id=sid, plan=plan, valid=current, profile_id=profile_id)
                         ready = True
                         if token:
                             self.manager.features.prepared_token = token

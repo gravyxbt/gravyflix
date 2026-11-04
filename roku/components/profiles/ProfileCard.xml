@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="ProfileCard" extends="Group">
+ <interface><field id="itemContent" type="node" onChange="onContent"/><field id="focusPercent" type="float" onChange="onFocus"/><field id="gridHasFocus" type="boolean" onChange="onFocus"/><field id="width" type="float"/><field id="height" type="float"/><field id="index" type="integer"/></interface>
+ <script type="text/brightscript" uri="ProfileCard.brs"/>
+ <children><Group id="tile" scaleRotateCenter="[105,65]">
+  <Poster id="avatar" translation="[49,8]" width="112" height="112" loadWidth="128" loadHeight="128"/>
+  <Label id="initial" translation="[49,8]" width="112" height="112" horizAlign="center" vertAlign="center"><Font role="font" uri="pkg:/fonts/DejaVuSans-Bold.ttf" size="46"/></Label>
+  <Poster id="ring" translation="[44,3]" width="122" height="122" uri="pkg:/images/profiles/focus.png" opacity="0"/>
+  <Label id="name" translation="[5,136]" width="200" height="28" horizAlign="center" color="0xAFB8CCFF"><Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="21"/></Label>
+ </Group></children>
+</component>

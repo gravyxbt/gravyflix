@@ -4,7 +4,11 @@ end sub
 
 sub preparePlayback()
     print "AUDIO: requesting compatible playback for movie "; m.top.movieId
-    session = requestJson("/api/playback/sessions", "POST", FormatJson({movie_id:m.top.movieId,client_id:MediaClientId(),client_type:"roku",intent:m.top.intent}), false, 3000)
+    session = requestJson("/api/playback/sessions", "POST", FormatJson({movie_id:m.top.movieId,client_id:MediaClientId(),client_type:"roku",profile_id:m.top.profileId,intent:m.top.intent}), false, 3000)
+    if session.session_id = invalid
+        m.top.result = {error:"Unable to start your profile’s playback session. Check the server and try again."}
+        return
+    end if
     body = {movie_id:m.top.movieId,mode:m.top.mode}
     if session.session_id <> invalid then body.session_id = session.session_id
     source = requestJson("/api/movies/" + m.top.movieId.ToStr(), "GET", "", false, 3000)

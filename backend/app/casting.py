@@ -91,12 +91,12 @@ class CastManager:
                 result.update(movie_id=None, next_item=None, still_watching=False, subtitle_tracks=[], subtitle_active=None, autoplay_enabled=self.features.enabled)
             return result
 
-    def play_movie(self, row, position=0, manual=True, intent=None, mode="auto"):
+    def play_movie(self, row, position=0, manual=True, intent=None, mode="auto", profile_id=None):
         if intent is not None:
-            return self.preparation.start(row, position, manual, intent, mode)
-        return self._play_movie(row, position, manual)
+            return self.preparation.start(row, position, manual, intent, mode, profile_id or (1 if manual else self.features.profile_id))
+        return self._play_movie(row, position, manual, profile_id=profile_id or 1)
 
-    def _play_movie(self, row, position=0, manual=True, prepared_url=None, session_id=None, plan=None, valid=None):
+    def _play_movie(self, row, position=0, manual=True, prepared_url=None, session_id=None, plan=None, valid=None, profile_id=1):
         with self.lock:
             path = Path(row["file_path"]).resolve()
             if not path.is_relative_to(config.MOVIES_DIR.resolve()) or not path.is_file():
@@ -108,6 +108,7 @@ class CastManager:
             if self.cast and self.media_url == controller.status.content_id and self.features.current:
                 self.features.save(controller.status, completed=controller.status.player_state == "IDLE" and controller.status.idle_reason == "FINISHED")
             tracks = self.features.prepare(row, manual)
+            self.features.profile_id = profile_id
             self.features.session_id = session_id
             self.features.plan = plan
             options = {"media_info": {"tracks": tracks}} if tracks else {}

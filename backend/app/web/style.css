@@ -598,3 +598,37 @@ dialog::backdrop {
     font-size: 11px;
   }
 }
+
+/* The profile chooser is its own quiet, full-screen arrival experience. */
+.profile-switch {display:flex;align-items:center;gap:9px;background:transparent;border:0;padding:6px;white-space:nowrap;font-size:14px}
+.profile-switch img {width:32px;height:32px;border-radius:9px}
+.profiles-dialog {width:100vw;max-width:none;max-height:none;height:100dvh;margin:0;border:0;border-radius:0;color:#f4f5f8;background:radial-gradient(ellipse at 50% 35%,#1b1b32 0%,#0d101b 45%,#07090f 80%);padding:0;overflow:auto}
+.profiles-dialog::backdrop {background:#07090f}
+.profiles-shell {min-height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:32px 24px 24px}
+.profiles-brand {width:160px;height:66px;object-fit:cover;margin-bottom:36px}
+.profile-eyebrow {font-size:10px;letter-spacing:.3em;color:#8f95a8;margin:0 0 16px}
+.profiles-shell h1 {font-size:clamp(34px,5vw,58px);font-weight:500;letter-spacing:-.04em;line-height:1.15;margin:0}
+#profile-subtitle {color:#a2a7b8;font-size:16px;margin:16px 0 42px}
+.profile-list {display:flex;flex-wrap:wrap;justify-content:center;gap:26px;max-width:960px}
+.profile-tile {width:126px;border:0;padding:0;background:none;border-radius:18px;color:#a5acbc;transition:transform .16s ease,color .16s ease}
+.profile-face {display:grid;position:relative;place-items:center;width:126px;height:126px;border-radius:24px;background:#ffffff06;box-shadow:0 12px 32px #0005;outline:2px solid #ffffff0d;outline-offset:5px}
+.profile-face img {position:absolute;inset:0;width:100%;height:100%;border-radius:24px}
+.profile-initial {position:relative;font-size:48px;font-weight:600;text-shadow:0 2px 12px #0005;color:#fff}
+.profile-name {display:block;padding-top:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+.profile-tile:hover,.profile-tile:focus-visible {background:none;color:white;transform:translateY(-4px) scale(1.045);outline:none}
+.profile-tile:focus-visible .profile-face,.profile-tile:hover .profile-face {outline-color:#e8e9f5;box-shadow:0 16px 45px #787ffb25}
+.profile-manage {margin:46px 0 0;border-color:#757d9450;letter-spacing:.05em;color:#b6bdcf;background:transparent;font-size:13px;padding:10px 24px}
+.profile-footnote {margin:40px 0 0;color:#596174;font-size:12px}
+#profile-error {color:#ffadb8;max-width:420px;margin:16px 0 0}
+.profile-retry {font-size:12px;border:0;background:none;color:#8992a9;padding:10px}
+#profile-editor {width:min(100%,430px);text-align:left}
+#profile-editor label {display:block;color:#b6bdcf;margin-bottom:10px;font-size:14px}
+#profile-name {width:100%;padding:14px 18px;border:1px solid #ffffff24;border-radius:12px;background:#ffffff08;color:#fff;font-size:20px}
+.profile-avatar-label {margin-top:28px;color:#8992a9;font-size:10px;letter-spacing:.2em}
+.profile-avatar-options {display:flex;gap:12px;margin:16px 0 30px;flex-wrap:wrap}
+.avatar-option {width:56px;height:56px;padding:0;border:0;border-radius:12px}
+.avatar-option img {width:100%;height:100%;border-radius:12px}
+.avatar-option[aria-pressed=true] {outline:2px solid white;outline-offset:4px}
+.profile-editor-actions {display:flex;gap:12px}
+@media(max-width:600px){.topbar{gap:10px}.profile-switch span:first-of-type{display:none}.profiles-brand{margin-bottom:26px}.profile-list{gap:22px;max-width:400px}.profile-tile,.profile-face{width:96px}.profile-face{height:96px;border-radius:20px}.profile-face img{border-radius:20px}.profile-initial{font-size:38px}#profile-subtitle{margin-bottom:30px}.profile-name{font-size:14px;padding-top:16px}.profile-manage{margin-top:30px}.profile-footnote{margin-top:26px}}
+@media(prefers-reduced-motion:reduce){.profile-tile{transition:none}}

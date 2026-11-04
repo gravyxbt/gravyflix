@@ -9,6 +9,7 @@ log = logging.getLogger("media")
 
 class PlayRequest(BaseModel):
     movie_id: int = Field(gt=0)
+    profile_id: int = Field(default=1,gt=0)
     position: float = Field(default=0, ge=0, allow_inf_nan=False)
     intent: Literal["resume", "restart", "autoplay"] = "resume"
     mode: Literal["auto", "original", "compatible"] = "auto"
@@ -38,7 +39,9 @@ def status():
 def play(body: PlayRequest, request: Request):
     require_control(request)
     from .main import get_movie
-    return invoke(manager.play_movie, get_movie(body.movie_id), body.position, intent=body.intent, mode=body.mode)
+    from .profiles import require
+    require(body.profile_id)
+    return invoke(manager.play_movie, get_movie(body.movie_id), body.position, intent=body.intent, mode=body.mode, profile_id=body.profile_id)
 
 @router.post("/control")
 def control(body: ControlRequest, request: Request):
@@ -54,9 +57,10 @@ class QueueRequest(BaseModel):
     action: Literal["next", "confirm", "cancel", "enable", "disable"]
 
 @router.get("/history")
-def watch_history():
+def watch_history(request: Request):
     from .cast_features import history
-    return history()
+    from .profiles import request_profile
+    return history(request_profile(request))
 
 @router.post("/captions")
 def captions(body: CaptionRequest, request: Request):

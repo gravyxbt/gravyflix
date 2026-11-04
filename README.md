@@ -10,7 +10,7 @@ receiver; movie bytes travel from the server to the TV.
 - Cinematic Roku and web home screens with artwork, genre shelves and TV seasons.
 - Automatic title summaries and principal cast on movie, series and episode pages.
   See [title metadata](docs/title-metadata.md) for matching and DVD-order behavior.
-- Shared household Continue Watching, Resume and Start over across Roku and Cast.
+- Up to six household profiles, each with Continue Watching, Resume and Start over across Roku and Cast.
 - HTTP byte-range streaming and codec-aware direct play, remuxing and conversion.
 - Automatic public-source artwork matching with a review queue for ambiguous titles.
 - Embedded/local subtitles, optional OpenSubtitles downloads and timing alignment.
@@ -152,7 +152,11 @@ Casting is handled by the Gravyflix server, so the mobile browser does not need
 a Google Cast extension or browser Cast support. The web interface is intended
 to support iOS; physical iPhone/iPad playback-control testing is still pending.
 
-Shared history is household-wide. Progress saves about every 15 seconds and on
+History is separate for each profile and follows that profile across devices.
+Choose **Who’s watching?** at startup; select your name in Roku’s top navigation
+or the browser header to switch. **Manage profiles** lets you rename profiles and
+choose an avatar. Existing history is preserved under **Home**. See the
+[Profiles guide](docs/profiles.md). Progress saves about every 15 seconds and on
 state changes. Continue Watching points to unfinished regular episodes, not extras.
 See [Playback and history](docs/playback.md) for conversion and diagnostics limits.
 

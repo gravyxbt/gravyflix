@@ -1,6 +1,7 @@
-# Playback and shared watch history
+# Playback and profile watch history
 
-All clients use shared household history. Every media file keeps its own persistent
+History is shared across devices **within the selected profile**, and isolated
+between profiles. Existing household history belongs to the **Home** profile. Every media file keeps its own persistent
 SQLite ID; series cards aggregate the most recently watched unfinished regular
 episode. On Roku Home, Resume and Continue Watching start that episode directly.
 TV Shows, Recently Added and genre cards retain the season/episode browser.
@@ -61,7 +62,7 @@ stops playback. Late finished/stopped notifications cannot start another title.
 ## Completion when leaving credits
 
 Leaving playback with Back, Stop or Next during a movie's verified credits marks
-that movie completed in shared watch history. Without a credits marker, completion
+that movie completed in that profile’s watch history. Without a credits marker, completion
 uses the existing final-30-second ending window. Episodes use their current
 final-30-second ending window too; only the episode you watched is completed, not
 unwatched episodes or the whole series. Normal playback/pausing in the ending

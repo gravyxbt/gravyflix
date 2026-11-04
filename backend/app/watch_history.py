@@ -1,4 +1,4 @@
-"""Household progress with session ordering; clients never supply wall-clock authority."""
+"""Profile-scoped progress with session ordering; clients never supply wall-clock authority."""
 import json, math, secrets, time, hashlib
 from datetime import datetime, timezone
 from .database import connection
@@ -31,12 +31,26 @@ def initialize():
         if not db.execute("SELECT 1 FROM history_migrations WHERE name='cast-v1'").fetchone():
             if db.execute("SELECT 1 FROM sqlite_master WHERE name='cast_history'").fetchone():
                 for r in db.execute('SELECT h.*,m.file_path,m.file_size,m.modification_time FROM cast_history h JOIN movies m ON m.id=h.movie_id').fetchall():
-                    db.execute('INSERT OR IGNORE INTO watch_history VALUES(?,?,?,?,?,?,0)',(r['movie_id'],r['position'],r['duration'],r['completed'],r['updated_at'],signature(r)))
+                    db.execute('INSERT OR IGNORE INTO watch_history(movie_id,position,duration,completed,updated_at,signature,owner_version) VALUES(?,?,?,?,?,?,0)',(r['movie_id'],r['position'],r['duration'],r['completed'],r['updated_at'],signature(r)))
             db.execute("INSERT INTO history_migrations VALUES('cast-v1')")
+        from . import profiles
+        profiles.initialize(db)
+        if 'profile_id' not in {c['name'] for c in db.execute('PRAGMA table_info(watch_history)')}:
+            db.execute('ALTER TABLE watch_history RENAME TO legacy_watch_history')
+            db.execute("""CREATE TABLE watch_history (
+                movie_id INTEGER NOT NULL, position REAL NOT NULL, duration REAL NOT NULL,
+                completed INTEGER NOT NULL, updated_at TEXT NOT NULL, signature TEXT NOT NULL,
+                owner_version INTEGER NOT NULL DEFAULT 0, profile_id INTEGER NOT NULL DEFAULT 1,
+                PRIMARY KEY(profile_id,movie_id))""")
+            db.execute('INSERT INTO watch_history SELECT movie_id,position,duration,completed,updated_at,signature,owner_version,1 FROM legacy_watch_history')
+            db.execute('DROP TABLE legacy_watch_history')
+        if 'profile_id' not in {c['name'] for c in db.execute('PRAGMA table_info(playback_sessions)')}:
+            db.execute('ALTER TABLE playback_sessions ADD COLUMN profile_id INTEGER NOT NULL DEFAULT 1')
+        db.execute('CREATE INDEX IF NOT EXISTS session_profile_movie ON playback_sessions(profile_id,movie_id,activated,version)')
 
-def history():
+def history(profile_id=1):
     with connection() as db:
-        rows=db.execute('SELECT h.*,m.file_path,m.file_size,m.modification_time FROM watch_history h JOIN movies m ON m.id=h.movie_id WHERE m.available=1 ORDER BY h.updated_at DESC').fetchall()
+        rows=db.execute('SELECT h.*,m.file_path,m.file_size,m.modification_time FROM watch_history h JOIN movies m ON m.id=h.movie_id WHERE m.available=1 AND h.profile_id=? ORDER BY h.updated_at DESC',(profile_id,)).fetchall()
     result=[]
     for r in rows:
         item={k:r[k] for k in ('movie_id','position','duration','completed','updated_at')}
@@ -45,12 +59,14 @@ def history():
         result.append(item)
     return result
 
-def create(row, client_id, client_type, intent='resume'):
+def create(row, client_id, client_type, intent='resume', profile_id=1):
     r=dict(row);now=time.time();sig=signature(r);sid=secrets.token_hex(16)
     with connection() as db:
-        h=db.execute('SELECT * FROM watch_history WHERE movie_id=?',(r['id'],)).fetchone()
+        from .profiles import require
+        require(profile_id,db)
+        h=db.execute('SELECT * FROM watch_history WHERE movie_id=? AND profile_id=?',(r['id'],profile_id)).fetchone()
         resume=float(h['position']) if h and h['signature']==sig and not h['completed'] and intent=='resume' and h['position']>15 and h['position']<h['duration']-30 else 0
-        db.execute('INSERT INTO playback_sessions(id,movie_id,client_id,client_type,intent,signature,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',(sid,r['id'],client_id,client_type,intent,sig,now,now))
+        db.execute('INSERT INTO playback_sessions(id,movie_id,client_id,client_type,intent,signature,created_at,updated_at,profile_id) VALUES(?,?,?,?,?,?,?,?,?)',(sid,r['id'],client_id,client_type,intent,sig,now,now,profile_id))
     prune()
     return {'session_id':sid,'resume_position':resume}
 
@@ -97,13 +113,13 @@ def record(sid, sequence, position, duration, state, event=None, *, credits_star
             completed=state=='finished' or (state in {'stopped','next'} and ending is not None and position>=ending)
             if completed:position=duration
             # Every newer registered session that has actually started wins over an older one.
-            latest=db.execute('SELECT MAX(version) FROM playback_sessions WHERE movie_id=? AND activated=1',(s['movie_id'],)).fetchone()[0]
+            latest=db.execute('SELECT MAX(version) FROM playback_sessions WHERE movie_id=? AND profile_id=? AND activated=1',(s['movie_id'],s['profile_id'])).fetchone()[0]
             if latest==s['version']:
                 written=True
-                db.execute('''INSERT INTO watch_history VALUES(?,?,?,?,?,?,?) ON CONFLICT(movie_id) DO UPDATE SET
+                db.execute('''INSERT INTO watch_history VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(profile_id,movie_id) DO UPDATE SET
                     position=excluded.position,duration=excluded.duration,completed=excluded.completed,
                     updated_at=excluded.updated_at,signature=excluded.signature,owner_version=excluded.owner_version
-                    WHERE excluded.owner_version>=watch_history.owner_version''',(s['movie_id'],position,duration,int(completed),datetime.now(timezone.utc).isoformat(),s['signature'],s['version']))
+                    WHERE excluded.owner_version>=watch_history.owner_version''',(s['movie_id'],position,duration,int(completed),datetime.now(timezone.utc).isoformat(),s['signature'],s['version'],s['profile_id']))
     return {'accepted':True,'completed':bool(completed and written)}
 
 def delivery(sid, plan, preparation_seconds=None):
@@ -116,8 +132,8 @@ def prune():
         db.execute('DELETE FROM playback_sessions WHERE ended=1 AND (updated_at<? OR id NOT IN (SELECT id FROM playback_sessions ORDER BY updated_at DESC LIMIT 1000))',(time.time()-7*86400,))
         db.execute('DELETE FROM playback_events WHERE session_id NOT IN (SELECT id FROM playback_sessions)')
 
-def decorate(catalog):
-    h={r['movie_id']:r for r in history()}
+def decorate(catalog, profile_id=1):
+    h={r['movie_id']:r for r in history(profile_id)}
     for item in catalog:
         children=[e for s in item.get('seasons',[]) for e in s['episodes']] if item.get('kind')=='show' else [item]
         for e in children:

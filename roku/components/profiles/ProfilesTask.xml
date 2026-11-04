@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="ProfilesTask" extends="Task"><interface>
+ <field id="baseUrl" type="string"/><field id="action" type="string" value="list"/>
+ <field id="profileId" type="integer"/><field id="profileName" type="string"/><field id="avatar" type="string"/>
+ <field id="result" type="assocarray" alwaysNotify="true"/>
+ </interface><script type="text/brightscript" uri="ProfilesTask.brs"/></component>

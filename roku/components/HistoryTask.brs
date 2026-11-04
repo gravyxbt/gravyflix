@@ -24,7 +24,7 @@ sub reportHistory()
             if result.error = invalid
                 pending = invalid
                 if terminal
-                    m.top.saved = {movie_id:m.top.movieId,session_id:m.top.sessionId,completed:result.completed}
+                    m.top.saved = {profile_id:m.top.profileId,movie_id:m.top.movieId,session_id:m.top.sessionId,completed:result.completed}
                     return
                 end if
             else

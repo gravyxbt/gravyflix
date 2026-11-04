@@ -27,6 +27,7 @@ sub beginHistory(plan as object)
     m.historySessionId = plan.session_id
     m.historyTask.sessionId = plan.session_id
     m.historyTask.movieId = m.selected.id
+    m.historyTask.profileId = m.profileId
     m.historyTask.ObserveField("saved", "onHistorySaved")
     m.historyTask.control = "RUN"
 end sub
@@ -70,6 +71,9 @@ end sub
 
 sub onHistorySaved(event as object)
     saved = event.GetData()
+    if saved.profile_id <> invalid and m.profileId <> invalid
+        if saved.profile_id <> m.profileId then return
+    end if
     m.historyDirty = true
     if m.mode = "details" and m.selected <> invalid
         if saved.movie_id = m.selected.id and saved.completed = true and saved.session_id = m.historySessionId

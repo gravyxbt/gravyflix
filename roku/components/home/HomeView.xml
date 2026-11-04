@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="HomeView" extends="Group">
   <interface>
+    <field id="profileName" type="string" onChange="onProfileName" />
+    <field id="profilesRequested" type="integer" alwaysNotify="true" />
     <field id="movies" type="array" alwaysNotify="true" onChange="onMoviesChanged" />
     <field id="statusText" type="string" onChange="onStatus" />
     <field id="titleRequested" type="integer" alwaysNotify="true" />

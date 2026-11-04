@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="ApiTask" extends="Task">
   <interface>
+    <field id="profileId" type="integer" value="1" />
     <field id="url" type="string" />
     <field id="scanUrl" type="string" />
     <field id="progressOnly" type="boolean" />

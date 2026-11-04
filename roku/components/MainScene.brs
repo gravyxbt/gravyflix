@@ -17,7 +17,7 @@ sub init()
     m.movies = []
     m.progressVersions = {}
     m.top.SetFocus(true)
-    loadMovies()
+    initializeProfiles()
 end sub
 
 sub observeTitleActions()
@@ -40,6 +40,7 @@ sub loadMovies(rescan = false as boolean, preserveLibrary = false as boolean)
     m.task = CreateObject("roSGNode", "ApiTask")
     m.task.url = ServerUrl() + "/api/library/browse"
     m.task.progressOnly = preserveLibrary
+    m.task.profileId = m.profileId
     if preserveLibrary and m.progressVersions <> invalid then m.task.knownProgress = m.progressVersions
     if rescan
         m.library.statusText = "Scanning for new movies and episodes..."
@@ -49,7 +50,10 @@ sub loadMovies(rescan = false as boolean, preserveLibrary = false as boolean)
     m.task.control = "RUN"
 end sub
 
-sub onMovies()
+sub onMovies(event = invalid as dynamic)
+    if event <> invalid
+        if not event.GetRoSGNode().IsSameNode(m.task) then return
+    end if
     m.loading = false
     result = m.task.result
     if result.error <> invalid
@@ -229,6 +233,7 @@ sub onPlay()
     m.playbackTask = CreateObject("roSGNode", "PlaybackTask")
     m.playbackTask.baseUrl = ServerUrl()
     m.playbackTask.movieId = m.selected.id
+    m.playbackTask.profileId = m.profileId
     m.playbackTask.intent = m.launchIntent
     if m.audioOriginal then m.playbackTask.mode = "original"
     if m.compatibleRetry then m.playbackTask.mode = "compatible"

@@ -166,7 +166,8 @@ def browse(request: Request):
                     decorate(episode, base_url(request), str(item['id']))
     from .subtitle_summary import decorate_catalog, library_summaries
     from .watch_history import decorate as decorate_history
-    return decorate_history(decorate_catalog(catalog, library_summaries()))
+    from .profiles import request_profile
+    return decorate_history(decorate_catalog(catalog, library_summaries()), request_profile(request))
 
 from .artwork import router as artwork_router
 app.include_router(artwork_router)
@@ -199,3 +200,6 @@ def movie_credits(movie_id: int):
 
 from .playback_sessions import router as session_router
 app.include_router(session_router)
+
+from .profiles import router as profiles_router
+app.include_router(profiles_router)

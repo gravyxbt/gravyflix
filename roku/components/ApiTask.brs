@@ -19,6 +19,7 @@ sub fetchMovies()
     transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.InitClientCertificates()
     transfer.AddHeader("Accept", "application/json")
+    transfer.AddHeader("X-Media-Profile", m.top.profileId.ToStr())
     transfer.AddHeader("Cache-Control", "no-cache")
     if not transfer.AsyncGetToString()
         m.top.result = {error: "Could not start HTTP request"}

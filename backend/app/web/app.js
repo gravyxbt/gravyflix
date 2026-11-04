@@ -1,3 +1,5 @@
+import {getActiveProfile, getProfileId, initProfiles, profileName} from "./profiles.js";
+let profileEpoch = 0;
 const $ = (id) => document.getElementById(id);
 let catalog = [],
   history = [],
@@ -79,12 +81,14 @@ async function api(path, body) {
   const response = await fetch(path, {
     cache: "no-store",
     signal: AbortSignal.timeout(30000),
+    headers: {"X-Media-Profile": String(getProfileId())},
     ...(body !== undefined
       ? {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             "X-Media-Control": "1",
+            "X-Media-Profile": String(getProfileId()),
           },
           body: JSON.stringify(body),
         }
@@ -367,6 +371,7 @@ async function playItem(item, restart = false) {
   $("details").close();
   const result = await action("/api/cast/play", {
     movie_id: target.id,
+    profile_id: getProfileId(),
     intent: restart ? "restart" : "resume",
     mode: $("playback-mode").value,
   });
@@ -375,6 +380,9 @@ async function playItem(item, restart = false) {
 }
 function renderStatus(status) {
   tv = status;
+  const owner = status.profile_id;
+  $("remote").dataset.profileId = owner || "";
+  $("watching-profile").textContent = owner ? "Watching as " + profileName(owner) : "";
   $("connection").textContent =
     `${status.name || "TV"} · ${status.active ? "Playing from your server" : "Ready to cast"}`;
   $("dot").classList.add("online");
@@ -457,11 +465,14 @@ async function status() {
   }
 }
 async function library() {
+  if (!getActiveProfile()) return;
+  const epoch = profileEpoch;
   try {
     const [items, watched] = await Promise.all([
       api("/api/library/browse"),
       api("/api/history"),
     ]);
+    if (epoch !== profileEpoch) return;
     catalog = items;
     history = watched;
     render();
@@ -551,7 +562,14 @@ document.addEventListener("visibilitychange", () => {
     library();
   }
 });
-library();
+initProfiles(async () => {
+  profileEpoch++;
+  catalog = []; history = []; selected = null; detail = null;
+  if ($("details").open) $("details").close();
+  $("shelves").replaceChildren();
+  $("hero-play").disabled = true; $("hero-info").disabled = true;
+  await library(); await status();
+});
 status();
 
 // Refresh cross-device progress while browsing, without interrupting player controls.

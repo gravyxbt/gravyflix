@@ -1,5 +1,5 @@
 sub Main()
-    m.tabs = ["home", "movies", "shows", "search"]
+    m.tabs = ["home", "movies", "shows", "search", "profiles"]
     m.index = 0
     m.highlight = {}
     m.top = {HasFocus:hasFocus}
@@ -8,7 +8,9 @@ sub Main()
     check(onKeyEvent("OK", true) and m.top.activated = "shows", "OK activates Shows")
     onKeyEvent("right", true)
     onKeyEvent("right", true)
-    check(m.index = 3, "Right stops at Search")
+    check(m.index = 4, "Profiles are reachable at the right of navigation")
+    check(onKeyEvent("OK",true) and m.top.activated = "profiles", "OK opens profiles")
+    onKeyEvent("left",true)
     onKeyEvent("left", true)
     check(m.index = 2, "Left returns to Shows")
     check(not onKeyEvent("back", true), "Back bubbles out of navigation")

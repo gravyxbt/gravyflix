@@ -61,7 +61,7 @@ def test_finish_and_confirmation_reset(client,library,monkeypatch):
     manager.play_movie=Mock(return_value={'active':True})
     features.advance(confirm=True)
     assert features.transitions==1 and not features.confirm
-    manager.play_movie.assert_called_once_with(row,manual=False,intent="autoplay")
+    manager.play_movie.assert_called_once_with(row,manual=False,intent="autoplay",profile_id=1)
 
 
 def test_pause_does_not_advance_and_history_saved(client,library):

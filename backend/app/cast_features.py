@@ -14,14 +14,15 @@ def initialize():
     with connection() as db:
         db.execute('CREATE TABLE IF NOT EXISTS cast_history (\n            movie_id INTEGER PRIMARY KEY, position REAL NOT NULL, duration REAL NOT NULL,\n            completed INTEGER NOT NULL, updated_at TEXT NOT NULL)')
 
-def history():
+def history(profile_id=1):
     from .watch_history import history as shared_history
-    return shared_history()
+    return shared_history(profile_id)
 
 class CastFeatures:
 
     def __init__(self, manager):
         self.manager = manager
+        self.profile_id = 1
         self.catalog = []
         self.current = None
         self.next = None
@@ -104,7 +105,7 @@ class CastFeatures:
         position = getattr(status, 'adjusted_current_time', 0) or 0
         credits_start = self.current.get('credits_start') if self.current and self.current.get('kind') == 'movie' else None
         up_next_visible = duration > 0 and (position >= credits_start if credits_start is not None and 0 < credits_start < duration else duration - position <= 30)
-        return dict(up_next_visible=up_next_visible, credits_start=credits_start, movie_id=self.current['id'] if self.current else None, next_item={k: self.next.get(k) for k in ('id', 'title', 'kind', 'show_title', 'landscape_url', 'poster_url')} if self.next else None, remaining=max(0, int(duration - position + 0.999)), autoplay_enabled=self.enabled, autoplay_suspended=self.suspended, autoplay_count=self.transitions, still_watching=self.confirm, autoplay_error=self.error, subtitle_tracks=[dict(id=t['trackId'], label=t.get('name', t.get('language', 'Subtitle')), language=t.get('language', 'und')) for t in tracks if t.get('type') == 'TEXT' and isinstance(t.get('trackId'), int)], subtitle_active=active[0] if active else None)
+        return dict(profile_id=self.profile_id, up_next_visible=up_next_visible, credits_start=credits_start, movie_id=self.current['id'] if self.current else None, next_item={k: self.next.get(k) for k in ('id', 'title', 'kind', 'show_title', 'landscape_url', 'poster_url')} if self.next else None, remaining=max(0, int(duration - position + 0.999)), autoplay_enabled=self.enabled, autoplay_suspended=self.suspended, autoplay_count=self.transitions, still_watching=self.confirm, autoplay_error=self.error, subtitle_tracks=[dict(id=t['trackId'], label=t.get('name', t.get('language', 'Subtitle')), language=t.get('language', 'und')) for t in tracks if t.get('type') == 'TEXT' and isinstance(t.get('trackId'), int)], subtitle_active=active[0] if active else None)
 
     def captions(self, track_id):
         if not self.manager.snapshot()['active']:
@@ -139,7 +140,7 @@ class CastFeatures:
             except Exception:
                 log.warning('HISTORY: title is unavailable; skipping progress update')
                 return
-            self.session_id=watch_history.create(row,'vizio','cast','resume')['session_id']
+            self.session_id=watch_history.create(row,'vizio','cast','resume',self.profile_id)['session_id']
             self.sequence=0
             watch_history.record(self.session_id,0,position,duration,'playing')
         self.sequence+=1
@@ -168,7 +169,7 @@ class CastFeatures:
         self.transitions += 1
         self.running = False
         from .main import get_movie
-        return self.manager.play_movie(get_movie(row_id), manual=False, intent="autoplay")
+        return self.manager.play_movie(get_movie(row_id), manual=False, intent="autoplay", profile_id=self.profile_id)
 
     def loop(self):
         while not self.stop.wait(1):
