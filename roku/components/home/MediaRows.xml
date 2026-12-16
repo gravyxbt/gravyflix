@@ -4,6 +4,7 @@
     <field id="content" type="node" alias="list.content" />
     <field id="focusedItem" type="node" alwaysNotify="true" />
     <field id="selectionRequested" type="integer" alwaysNotify="true" />
+    <field id="primaryRequested" type="integer" alwaysNotify="true" />
     <field id="selectedItem" type="node" alwaysNotify="true" />
     <field id="exitUp" type="integer" alwaysNotify="true" />
     <function name="captureFocus" />
@@ -13,12 +14,13 @@
   </interface>
   <script type="text/brightscript" uri="MediaRows.brs" />
   <children>
-    <RowList id="list" itemComponentName="MovieCard" itemSize="[1168,174]"
-      itemSpacing="[0,4]" rowItemSize="[[240,144]]" rowItemSpacing="[[8,0]]"
-      numRows="2" rowLabelOffset="[[8,6]]" showRowLabel="[true]" showRowCounter="[false]"
-      rowLabelColor="0xDEE8F5FF" rowFocusAnimationStyle="floatingFocus"
+    <!-- Five complete tiles per shelf, with space in each cell for its focus ring. -->
+    <RowList id="list" itemComponentName="MovieCard" itemSize="[1180,172]" skipFocusAnimations="true"
+      itemSpacing="[0,0]" rowItemSize="[[236,144]]" rowItemSpacing="[[0,0]]"
+      numRows="2" rowLabelOffset="[[16,0]]" showRowLabel="[true]" showRowCounter="[false]"
+      rowLabelColor="0xFFF9F3FF" rowFocusAnimationStyle="floatingFocus"
       vertFocusAnimationStyle="fixedFocus" drawFocusFeedback="false">
-      <Font uri="pkg:/fonts/DejaVuSans.ttf" role="rowLabelFont" size="21" />
+      <Font uri="pkg:/fonts/Outfit-Bold.ttf" role="rowLabelFont" size="22" />
     </RowList>
   </children>
 </component>

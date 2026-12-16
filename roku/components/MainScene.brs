@@ -1,12 +1,15 @@
 sub init()
-    m.top.backgroundColor = "0x0B1220FF"
+    m.top.backgroundColor = "0x090B10FF"
+    if m.top.HasField("focusable") then m.top.focusable = true
     m.top.backgroundUri = ""
-    for each id in ["library", "details", "poster", "movieTitle", "movieInfo", "play", "video", "showBrowser"]
+    applyRokuPalette()
+    for each id in ["library", "details", "video", "showBrowser", "playbackMenu"]
         m[id] = m.top.FindNode(id)
     end for
     observeTitleActions()
     m.library.ObserveField("refreshRequested", "refreshLibrary")
-    m.play.ObserveField("buttonSelected", "onPlay")
+    m.library.ObserveField("retryRequested", "retryLibrary")
+    initializeTitleView()
     m.video.ObserveField("state", "onVideoState")
     m.video.ObserveField("exitRequested", "exitPlayback")
     initializeAutoplay()
@@ -31,6 +34,11 @@ sub refreshLibrary()
     loadMovies(true)
 end sub
 
+sub retryLibrary()
+    ' Repeat only the failed operation. A catalog read never requires a scan.
+    loadMovies(m.retryScan = true)
+end sub
+
 sub loadMovies(rescan = false as boolean, preserveLibrary = false as boolean)
     if m.loading then return
     m.loading = true
@@ -41,7 +49,11 @@ sub loadMovies(rescan = false as boolean, preserveLibrary = false as boolean)
     m.task.url = ServerUrl() + "/api/library/browse"
     m.task.progressOnly = preserveLibrary
     m.task.profileId = m.profileId
-    if preserveLibrary and m.progressVersions <> invalid then m.task.knownProgress = m.progressVersions
+    if preserveLibrary
+        if m.progressVersions <> invalid then m.task.knownProgress = m.progressVersions
+        m.task.savedTitles = m.savedTitles
+        m.savedTitles = {}
+    end if
     if rescan
         m.library.statusText = "Scanning for new movies and episodes..."
         m.task.scanUrl = ServerUrl() + "/api/library/scan"
@@ -59,9 +71,17 @@ sub onMovies(event = invalid as dynamic)
     if result.error <> invalid
         if m.preserveLibrary
             print "API: background library update failed: "; result.error
+            if m.task.savedTitles <> invalid
+                m.savedTitles.Append(m.task.savedTitles)
+                m.historyDirty = true
+            end if
             return
         end if
-        m.library.statusText = "Unable to refresh the media library." + Chr(10) + "Server: " + ServerUrl() + Chr(10) + result.error + Chr(10) + "Press OK to retry."
+        m.retryScan = result.scanFailed = true
+        heading = "We couldn’t load your library"
+        if m.retryScan then heading = "We couldn’t scan your library"
+        help = "Check that your Gravyflix server is online, then try again."
+        m.library.statusText = heading + Chr(10) + help + Chr(10) + result.error
         return
     end if
     if result.versions <> invalid then m.progressVersions = result.versions
@@ -70,22 +90,17 @@ sub onMovies(event = invalid as dynamic)
             m.movies = MergeLibraryProgress(m.movies, result.movies)
             m.library.CallFunc("updateCachedMovies", result.movies)
         end if
+        if result.saved <> invalid
+            for each saved in result.saved
+                applyTitleProgress(saved)
+            end for
+        end if
     else
         m.movies = result.movies
         m.library.movies = m.movies
     end if
-    if m.historyDirty = true and m.mode = "library"
-        m.historyDirty = false
-        loadMovies(false, true)
-    end if
+    if m.historyDirty = true then refreshSavedTitles()
 end sub
-
-function posterFor(movie as object) as string
-    if movie.poster_url <> invalid
-        if movie.poster_url <> "" then return movie.poster_url
-    end if
-    return "pkg:/images/default-poster.png"
-end function
 
 sub onSelected()
     if m.mode <> "library" or not m.library.visible then return
@@ -100,6 +115,7 @@ sub onHeroPlay()
     if item.kind = "show" and target <> invalid
         resetAutoplay()
         m.fromShow = true
+        m.showBrowser.fromSearch = m.library.searchOpen
         m.showBrowser.showData = item
         openMovie(target)
     else
@@ -114,6 +130,7 @@ sub openTitle(item as object)
     m.fromShow = false
     if item.kind = "show"
         m.library.visible = false
+        m.showBrowser.fromSearch = m.library.searchOpen
         m.showBrowser.showData = item
         m.showBrowser.visible = true
         m.mode = "show"
@@ -140,22 +157,7 @@ sub openMovie(movie as object)
     m.audioOriginal = false
     m.selected = movie
     print "UI: selected movie id "; m.selected.id
-    m.poster.uri = posterFor(m.selected)
-    m.movieTitle.text = m.selected.title
-    if m.fromShow then m.movieTitle.text = m.selected.show_title + " · " + m.selected.title
-    info = TitleSummary(m.selected)
-    m.top.FindNode("titleMetadata").text = MoviePresentation(m.selected).metadataLine
-    m.top.FindNode("titleCast").text = TitleCast(m.selected)
-    print "UI: title file="; m.selected.filename; " compatibility="; m.selected.compatibility_note
-    m.top.FindNode("backHint").text = "Back  Movies"
-    if m.fromShow then m.top.FindNode("backHint").text = "Back  Episodes"
-    m.play.text = "Play"
-    if movie.resume_position <> invalid and movie.resume_position > 15 then m.play.text = "Resume"
-    m.top.FindNode("restart").visible = m.play.text = "Resume"
-    m.detailsInfo = info
-    m.movieInfo.text = info
-    m.top.FindNode("audioHint").visible = true
-    updateAudioHint()
+    presentTitle(movie)
     m.library.visible = false
     m.details.visible = true
     m.mode = "details"
@@ -164,25 +166,52 @@ sub openMovie(movie as object)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
-    if not press then return false
-    if m.mode = "details" and m.top.FindNode("restart").visible
-        if key = "right" and m.play.HasFocus()
-            m.top.FindNode("restart").SetFocus(true)
-            return true
-        else if key = "left" and m.top.FindNode("restart").HasFocus()
-            m.play.SetFocus(true)
+    if m.returnBackHeld = true
+        ' Focus has returned from playback or preparation to the title.
+        ' Do not let repeats of the same Back press leave that title too.
+        if key = "back"
+            if not press then m.returnBackHeld = false
             return true
         end if
+        if press then m.returnBackHeld = false
     end if
-    if key = "options" and m.mode = "details"
-        showPlaybackOptions()
+    if m.playbackMenu <> invalid
+        if m.playbackMenu.visible then return playbackMenuKey(key, press)
+    end if
+    if m.mode = "info" and m.readerOpenClock <> invalid
+        ' Ignore opening repeats only until release or a gap in the repeat
+        ' stream. A native Button can consume the opener's own key-up.
+        if key = "OK" and press and m.readerOpenClock.TotalMilliseconds() < 700
+            m.readerOpenClock.Mark()
+            return true
+        end if
+        if key = "OK" or press then m.readerOpenClock = invalid
+    end if
+    if m.mode = "info" and (key = "back" or key = "OK")
+        ' Keep the reader in front until key-up. Repeats cannot reactivate
+        ' More info or navigate back a second time on the title underneath.
+        if press
+            m.readerCloseKey = key
+        else if key = m.readerCloseKey
+            m.readerCloseKey = ""
+            closeTitleInfo()
+        end if
+        return true
+    end if
+    if not press then return false
+    if m.mode = "info" and (key = "up" or key = "down" or key = "left" or key = "right") then return true
+    if m.mode = "details" and (key = "left" or key = "right") then return moveTitleFocus(key)
+    if key = "options" and (m.mode = "details" or m.mode = "info")
+        showPlaybackOptions(true)
         return true
     end if
     if key = "back" and m.mode = "preparing"
+        m.returnBackHeld = true
         showDetails()
         return true
     end if
     if key = "back" and (m.mode = "video" or m.mode = "transition")
+        m.returnBackHeld = true
         exitPlayback()
         return true
     end if
@@ -194,15 +223,15 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if m.historyDirty = true then loadMovies(false, true)
         return true
     end if
-    if key = "back" and m.mode = "details" and m.fromShow
-        m.details.visible = false
-        m.showBrowser.visible = true
-        m.mode = "show"
-        m.showBrowser.CallFunc("focusEpisodes")
-        return true
-    end if
     if key = "back" and m.mode = "details"
+        cancelCaptionIndicator()
         m.details.visible = false
+        if m.fromShow
+            m.showBrowser.visible = true
+            m.mode = "show"
+            m.showBrowser.CallFunc("focusEpisodes")
+            return true
+        end if
         m.library.visible = true
         m.mode = "library"
         m.library.CallFunc("focusHome")
@@ -214,6 +243,8 @@ end function
 
 sub exitPlayback()
     if m.mode <> "video" and m.mode <> "transition" then return
+    ' The release may already have reached Video before this notification.
+    if m.video.backHeld = true then m.returnBackHeld = true
     ' Change mode before stop: synchronous/late finished events must not autoplay.
     m.mode = "details"
     m.autoplayCancelled = true
@@ -224,12 +255,19 @@ sub exitPlayback()
     print "VIDEO: exited to title details"
 end sub
 
+sub showPlaybackPreparation()
+    m.mode = "preparing"
+    m.titleActions.visible = false
+    m.audioControls.visible = false
+    m.backHint.text = "Back to cancel"
+    CinemaLabel(m.movieInfo, "Checking playback compatibility...")
+    m.top.SetFocus(true)
+end sub
+
 sub onPlay()
     if m.mode <> "details" then return
     cancelCaptionIndicator()
-    m.mode = "preparing"
-    m.movieInfo.text = "Checking playback compatibility..." + Chr(10) + "Back cancels."
-    m.top.SetFocus(true)
+    showPlaybackPreparation()
     m.playbackTask = CreateObject("roSGNode", "PlaybackTask")
     m.playbackTask.baseUrl = ServerUrl()
     m.playbackTask.movieId = m.selected.id
@@ -256,16 +294,16 @@ function isMkv() as boolean
 end function
 
 sub updateAudioHint()
-    text = "Playback: Automatic  |  * Options to change"
-    if m.compatibleRetry then text = "Playback: Compatible H.264/AAC  |  * Options to change"
-    if m.audioOriginal then text = "Playback: Original file  |  * Options to change"
+    text = "Playback options  ·  Automatic"
+    if m.compatibleRetry then text = "Playback options  ·  Compatible H.264/AAC"
+    if m.audioOriginal then text = "Playback options  ·  Original file"
     m.top.FindNode("audioHint").text = text
 end sub
 
 sub onAudioStatus(event as object)
     if m.mode <> "preparing" then return
     if m.playbackTask = invalid then return
-    if event.GetRoSGNode().IsSameNode(m.playbackTask) then m.movieInfo.text = event.GetData()
+    if event.GetRoSGNode().IsSameNode(m.playbackTask) then CinemaLabel(m.movieInfo, event.GetData())
 end sub
 
 sub onAudioReady(event as object)
@@ -275,8 +313,7 @@ sub onAudioReady(event as object)
     plan = event.GetData()
     if plan.error <> invalid
         showDetails()
-        m.movieInfo.text = plan.error + Chr(10) + "Press Play to retry."
-        m.movieInfo.text += " Press * to choose a playback mode."
+        CinemaLabel(m.movieInfo, PlaybackFailureText(plan.error))
         return
     end if
     startVideo(plan)
@@ -310,7 +347,7 @@ sub startVideo(plan as object)
         end for
     end if
     content.SubtitleTracks = tracks
-    print "SUBTITLE: attached "; tracks.Count(); " tracks; Options (*) changes captions"
+    print "SUBTITLE: attached "; tracks.Count(); " tracks; Down opens subtitle selection"
     ' The new foreground lease is already acquired: release the old lookahead now.
     stopNextEpisodePreparation()
     m.selected.credits_start = invalid
@@ -318,6 +355,8 @@ sub startVideo(plan as object)
     prepareAutoplayForSelection()
     m.video.intro = {}
     if plan.intro <> invalid then m.video.intro = plan.intro
+    m.video.heading = TitleHeading(m.selected)
+    m.video.controlsEnabled = true
     m.video.content = content
     m.mode = "video"
     m.details.visible = false
@@ -333,6 +372,7 @@ sub startVideo(plan as object)
 end sub
 
 sub showDetails()
+    m.video.controlsEnabled = false
     stopNextEpisodePreparation()
     hideNextUp()
     cancelCaptionIndicator()
@@ -347,11 +387,15 @@ sub showDetails()
         m.playbackTask.UnobserveField("statusText")
         m.playbackTask = invalid
     end if
-    m.movieInfo.text = m.detailsInfo
+    CinemaLabel(m.movieInfo, m.detailsInfo)
+    m.titleActions.visible = true
+    m.audioControls.visible = true
+    m.backHint.text = m.returnHint
     m.video.visible = false
     m.details.visible = true
     m.mode = "details"
     m.play.SetFocus(true)
+    if m.historyDirty = true then refreshSavedTitles()
 end sub
 
 sub onVideoState()
@@ -375,15 +419,18 @@ sub onVideoState()
             m.fallbackResume = m.historyPosition
             m.retryUsed = true
             m.compatibleRetry = true
+            updateAudioHint()
             showDetails()
             print "VIDEO: one compatible retry after decoder failure"
             onPlay()
             return
         end if
         showDetails()
-        m.movieInfo.text = "Playback failed (" + m.video.errorCode.ToStr() + ")." + Chr(10) + m.video.errorMsg + Chr(10) + "Check server and Roku logs. This file may need conversion to H.264/AAC MP4."
+        CinemaLabel(m.movieInfo, PlaybackFailureText(m.video.errorMsg, m.video.errorCode))
     else if state = "finished"
-        if m.nextItem <> invalid and not m.autoplayCancelled
+        ' Never start another title while the countdown was hidden behind
+        ' subtitles, a seek, or another control through the end of the video.
+        if m.nextItem <> invalid and not m.autoplayCancelled and m.nextUp.visible
             requestAutoplay()
         else
             showDetails()
@@ -412,7 +459,7 @@ sub loadCaptionIndicator()
 end sub
 
 sub onCaptionIndicator(event as object)
-    if m.mode <> "details" or m.captionInfoTask = invalid then return
+    if (m.mode <> "details" and m.mode <> "info") or m.captionInfoTask = invalid then return
     if not event.GetRoSGNode().IsSameNode(m.captionInfoTask) then return
     data = event.GetData()
     if data.error = invalid
@@ -421,27 +468,67 @@ sub onCaptionIndicator(event as object)
     cancelCaptionIndicator()
 end sub
 
-sub showPlaybackOptions()
-    dialog = CreateObject("roSGNode", "Dialog")
-    dialog.title = "Playback mode"
-    dialog.message = "Automatic uses the file and device capabilities. Compatible prepares H.264/AAC. Original depends on your device."
-    dialog.buttons = ["Automatic", "Compatible H.264/AAC", "Original file"]
-    dialog.ObserveField("buttonSelected", "onPlaybackOption")
-    dialog.ObserveField("wasClosed", "onPlaybackOptionsClosed")
-    m.playbackDialog = dialog
-    m.top.dialog = dialog
+sub showPlaybackOptions(openingKeyDown = false as boolean)
+    m.openingOptions = openingKeyDown
+    m.optionCloseKey = ""
+    m.optionReturn = m.play
+    if m.restart.HasFocus() then m.optionReturn = m.restart
+    if m.moreInfo.HasFocus() then m.optionReturn = m.moreInfo
+    if m.mode = "info" then m.optionReturn = m.infoBody
+    choice = 0
+    if m.compatibleRetry then choice = 1
+    if m.audioOriginal then choice = 2
+    m.playbackMenu.model = PlaybackModeMenu(m.movieTitle.text, choice)
+    m.playbackMenu.cursor = choice
+    m.playbackMenu.visible = true
+    m.top.SetFocus(true)
 end sub
 
-sub onPlaybackOption(event as object)
-    choice = event.GetData()
-    m.audioOriginal = choice = 2
-    m.compatibleRetry = choice = 1
-    m.retryUsed = false
-    updateAudioHint()
-    m.playbackDialog.close = true
-end sub
+function playbackMenuKey(key as string, press as boolean) as boolean
+    ' Repeats from the press that opened the sheet cannot also dismiss it.
+    if key = "options" and m.openingOptions
+        if not press then m.openingOptions = false
+        return true
+    end if
+    if press
+        if m.optionCloseKey <> "" then return true
+        if key = "up" or key = "down"
+            m.playbackMenu.cursor = MenuCursor(m.playbackMenu.cursor, key, 3)
+        else if key = "back" or key = "left" or key = "options" or key = "OK"
+            m.optionCloseKey = key
+        end if
+        return true
+    end if
+    ' Keep focus on the scene until key-up so a held OK cannot activate Play
+    ' and a held Back cannot leave the title beneath the picker.
+    if key <> m.optionCloseKey then return true
+    m.optionCloseKey = ""
+    if key = "OK"
+        m.audioOriginal = m.playbackMenu.cursor = 2
+        m.compatibleRetry = m.playbackMenu.cursor = 1
+        m.retryUsed = false
+        updateAudioHint()
+    end if
+    m.playbackMenu.visible = false
+    if m.optionReturn.visible then m.optionReturn.SetFocus(true) else m.play.SetFocus(true)
+    return true
+end function
 
-sub onPlaybackOptionsClosed()
-    m.playbackDialog = invalid
-    if m.mode = "details" then m.play.SetFocus(true)
+' Let the native search keyboard, profile editor and dialogs inherit the same
+' contrast and focus treatment without implementing their input behavior.
+sub applyRokuPalette()
+    if not m.top.HasField("palette") then return
+    palette = CreateObject("roSGNode", "RSGPalette")
+    if palette = invalid then return
+    palette.colors = {
+        PrimaryTextColor: "0xFFF9F3FF", SecondaryItemColor: "0xCCD0D8FF"
+        FocusColor: "0xFFF9F3FF", FocusItemColor: "0x090B10FF"
+        KeyboardColor: "0xFFFFFF20", InputFieldColor: "0xFFFFFF26"
+        DialogBackgroundColor: "0x13151CFF", DialogTextColor: "0xFFF9F3FF"
+        DialogItemColor: "0xFFF9F3FF", DialogSecondaryTextColor: "0xCCD0D8FF"
+        DialogSecondaryItemColor: "0xCCD0D8FF", DialogKeyboardColor: "0xFFFFFF20"
+        DialogInputFieldColor: "0xFFFFFF26", DialogFootprintColor: "0xFFFFFF26"
+        DialogFocusColor: "0xFFF9F3FF", DialogFocusItemColor: "0x090B10FF"
+    }
+    m.top.palette = palette
 end sub

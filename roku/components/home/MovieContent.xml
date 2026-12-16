@@ -3,6 +3,8 @@
   <interface>
     <field id="homeRowKey" type="string" />
     <field id="mediaId" type="string" />
+    <field id="browseEpisodes" type="boolean" />
+    <field id="historySort" type="string" />
     <field id="movieData" type="assocarray" />
     <field id="metadataLine" type="string" />
     <field id="cardImage" type="string" />

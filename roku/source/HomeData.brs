@@ -7,7 +7,9 @@ end function
 
 function MediaNumber(value as dynamic) as float
     kind = Type(value)
-    if kind = "Integer" or kind = "roInt" or kind = "Float" or kind = "roFloat" or kind = "Double" or kind = "roDouble" or kind = "LongInteger" or kind = "roLongInteger"
+    ' Native geometry fields may arrive as boxed integers, unlike JSON numbers.
+    if kind = "roInteger" or kind = "roInt" then return value.GetInt() * 1.0
+    if kind = "Integer" or kind = "Float" or kind = "roFloat" or kind = "Double" or kind = "roDouble" or kind = "LongInteger" or kind = "roLongInteger"
         return value * 1.0
     end if
     return 0.0
@@ -70,10 +72,16 @@ function MoviePresentation(movie as object) as object
     return {
         title: movie.title, metadataLine: metadata, description: description
         cardImage: cardImage, portraitArt: portrait, heroImage: heroImage
-        historySort:MediaText(movie.history_updated_at), progress: progress, movieData: movie
-        addedSort: MediaText(movie.date_added), titleSort: LCase(movie.title)
+        history_sort:MediaText(movie.history_updated_at), progress: progress, movieData: movie
+        added_sort: MediaText(movie.date_added), title_sort: LCase(movie.title)
         resumeSeconds: position, durationSeconds: duration
     }
+end function
+
+function ContinueWatchingEligible(movie as object) as boolean
+    if movie.kind = "show" then return movie.continue_watching = true
+    position = MediaNumber(movie.resume_position)
+    return movie.completed <> true and position > 15 and MediaNumber(movie.duration) > position + 30
 end function
 
 function BuildHomeRows(movies as object) as object
@@ -100,7 +108,7 @@ function BuildHomeRows(movies as object) as object
             if name <> "" and not seen.DoesExist(normalized)
                 seen[normalized] = true
                 if not genreBuckets.DoesExist(normalized)
-                    genreNames.Push({name: name, sortKey: normalized})
+                    genreNames.Push({name: name, sort_key: normalized})
                     genreBuckets[normalized] = []
                 end if
                 genreBuckets[normalized].Push(entry)
@@ -108,21 +116,19 @@ function BuildHomeRows(movies as object) as object
         end for
         if seen.Count() = 0
             if not genreBuckets.DoesExist("uncategorized")
-                genreNames.Push({name:"Uncategorized",sortKey:"uncategorized"})
+                genreNames.Push({name:"Uncategorized",sort_key:"uncategorized"})
                 genreBuckets["uncategorized"] = []
             end if
             genreBuckets["uncategorized"].Push(entry)
         end if
-        if movie.kind = "show" and movie.continue_watching = true
-            continuing.Push(entry)
-        else if entry.resumeSeconds > 0 and entry.durationSeconds > entry.resumeSeconds + 30
-            if movie.completed <> true then continuing.Push(entry)
-        end if
+        if ContinueWatchingEligible(movie) then continuing.Push(entry)
     end for
-    continuing.SortBy("historySort", "r")
-    allMovies.SortBy("titleSort")
-    shows.SortBy("titleSort")
-    recent.SortBy("addedSort", "r")
+    ' Use lowercase keys for SortBy so engines that normalize the lookup
+    ' name still find the original associative-array fields.
+    continuing.SortBy("history_sort", "r")
+    allMovies.SortBy("title_sort")
+    shows.SortBy("title_sort")
+    recent.SortBy("added_sort", "r")
     rows = []
     if continuing.Count() > 0 then rows.Push({key: "continue", title: "Continue Watching", items: continuing})
     if recent.Count() > 0
@@ -135,17 +141,17 @@ function BuildHomeRows(movies as object) as object
         if shows.Count() > 0 then rows.Push({key: "shows", title: "TV Shows", items: shows})
         if allMovies.Count() > 0 then rows.Push({key: "all", title: "All Movies", items: allMovies})
     end if
-    genreNames.SortBy("sortKey")
+    genreNames.SortBy("sort_key")
     for each genre in genreNames
-        if genre.sortKey <> "uncategorized"
-            items = genreBuckets[genre.sortKey]
-            items.SortBy("titleSort")
-            rows.Push({key: "genre:" + genre.sortKey, title: genre.name, items: items})
+        if genre.sort_key <> "uncategorized"
+            items = genreBuckets[genre.sort_key]
+            items.SortBy("title_sort")
+            rows.Push({key: "genre:" + genre.sort_key, title: genre.name, items: items})
         end if
     end for
     if genreBuckets.DoesExist("uncategorized")
         items = genreBuckets["uncategorized"]
-        items.SortBy("titleSort")
+        items.SortBy("title_sort")
         rows.Push({key:"genre:uncategorized",title:"Uncategorized",items:items})
     end if
     return rows
@@ -155,13 +161,8 @@ end function
 function BuildContinueEntries(movies as object) as object
     entries = []
     for each movie in movies
-        eligible = movie.kind = "show" and movie.continue_watching = true
-        if movie.kind <> "show"
-            position = MediaNumber(movie.resume_position)
-            eligible = movie.completed <> true and position > 15 and MediaNumber(movie.duration) > position + 30
-        end if
-        if eligible then entries.Push(MoviePresentation(movie))
+        if ContinueWatchingEligible(movie) then entries.Push(MoviePresentation(movie))
     end for
-    entries.SortBy("historySort", "r")
+    entries.SortBy("history_sort", "r")
     return entries
 end function

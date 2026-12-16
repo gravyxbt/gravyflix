@@ -15,6 +15,7 @@ sub openProfiles()
     m.mode = "profiles"
     m.library.visible = false
     m.picker.canCancel = m.activeProfile <> invalid
+    if m.activeProfile <> invalid then m.picker.preferredId = m.activeProfile.id
     m.picker.visible = true
     m.picker.CallFunc("showPicker")
 end sub
@@ -37,13 +38,17 @@ sub onProfileSelected()
             closeProfiles()
             return
         end if
+        ' Clear private search and browsing state while the picker still
+        ' covers the library. Cancelling and reselecting keep that state.
+        m.library.CallFunc("resetForProfile")
     end if
     if m.task <> invalid then m.task.UnobserveField("result")
     m.profileId = profile.id
     m.activeProfile = profile
     RememberProfile(profile.id)
     m.library.profileName = profile.name
-    m.historySessionId = ""
+    m.historySessions = {}
+    m.savedTitles = {}
     m.historyDirty = false
     m.progressVersions = {}
     m.movies = []

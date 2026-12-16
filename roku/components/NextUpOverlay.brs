@@ -1,23 +1,37 @@
 sub init()
     m.okHeld = false
+    m.nextGuide = CreateObject("roAudioGuide")
+    m.top.ObserveField("visible", "announceNextTitle")
+end sub
+
+sub announceNextTitle()
+    if not m.top.visible or m.nextGuide = invalid then return
+    name = m.top.FindNode("title").text
+    if name <> "" then m.nextGuide.Say("Up next. " + name + ". OK to play now. Back to cancel.", true, false)
 end sub
 
 sub onItem()
     item = m.top.item
     if item = invalid then return
-    m.top.FindNode("title").text = AutoplayLabel(item)
-    image = "pkg:/images/card-fallback.png"
-    if item.landscape_url <> invalid
-        if item.landscape_url <> "" then image = item.landscape_url
-    else if item.poster_url <> invalid
-        if item.poster_url <> "" then image = item.poster_url
-    end if
-    m.top.FindNode("art").uri = image
+    CinemaLabel(m.top.FindNode("title"), AutoplayLabel(item), true)
+    presentation = MoviePresentation(item)
+    art = m.top.FindNode("art")
+    art.loadDisplayMode = "scaleToZoom"
+    if presentation.portraitArt then art.loadDisplayMode = "scaleToFit"
+    art.uri = presentation.cardImage
     m.okHeld = false
 end sub
 
 sub onCountdown()
-    m.top.FindNode("countdown").text = "Up next in " + m.top.remaining.ToStr() + " seconds"
+    ' Credit markers can be several minutes before the end of a movie.
+    seconds = m.top.remaining
+    text = "Up next"
+    if seconds > 0
+        text += " in "
+        if seconds >= 60 then text += Int(seconds / 60).ToStr() + "m "
+        text += (seconds mod 60).ToStr() + "s"
+    end if
+    m.top.FindNode("countdown").text = text
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

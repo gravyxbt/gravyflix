@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player owns the remote. This overlay only draws the current menu. -->
+<component name="PlayerMenu" extends="Group">
+  <interface>
+    <field id="model" type="assocarray" onChange="onMenuModel" alwaysNotify="true" />
+    <field id="cursor" type="integer" value="0" onChange="paintMenu" />
+    <field id="compact" type="boolean" value="false" onChange="layoutMenu" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/CinemaText.brs" />
+  <script type="text/brightscript" uri="PlayerMenu.brs" />
+  <children>
+    <Timer id="guideDelay" duration="0.1" repeat="false" />
+    <Group id="sheet" visible="false">
+      <Poster id="panel" width="1280" height="720" uri="pkg:/images/player-panel.png" loadDisplayMode="scaleToFill" />
+      <Group id="inset" translation="[752,54]">
+        <Poster id="menuIcon" translation="[0,2]" width="26" height="26" blendColor="0xFF5448FF" />
+        <Label id="context" translation="[38,0]" width="426" height="30" vertAlign="center" color="0xCCD0D8FF">
+          <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="20" />
+        </Label>
+        <Label id="heading" translation="[0,35]" width="464" height="60" vertAlign="center" color="0xFFF9F3FF">
+          <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="42" />
+        </Label>
+        <Label id="position" translation="[328,50]" width="136" height="36" horizAlign="right" vertAlign="center" color="0xCCD0D8FF">
+          <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="18" />
+        </Label>
+        <Rectangle id="headerRule" translation="[0,109]" width="464" height="1" color="0xFFFFFF30" />
+
+        <Group id="choices" translation="[0,130]">
+          <Poster id="highlight" width="464" height="56" uri="pkg:/images/choice-focus.png" blendColor="0xFFF9F3FF" />
+        </Group>
+        <Label id="empty" translation="[0,141]" width="464" height="92" wrap="true" lineSpacing="2" color="0xCCD0D8FF">
+          <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="22" />
+        </Label>
+
+        <Group id="description" translation="[0,461]">
+          <Rectangle width="464" height="1" color="0xFFFFFF26" />
+          <Label id="detail" translation="[0,17]" width="464" height="68" wrap="true" maxLines="2"
+            lineSpacing="2" ellipsizeOnBoundary="true" color="0xDFE2E9FF">
+            <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="21" />
+          </Label>
+        </Group>
+        <Group id="footer" translation="[0,580]">
+          <Group id="selectHint">
+            <Poster translation="[0,1]" width="54" height="28" uri="pkg:/images/nav-focus.png" opacity="0.15" />
+            <Label width="54" height="30" text="OK" horizAlign="center" vertAlign="center" color="0xFFF9F3FF">
+              <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="17" />
+            </Label>
+            <Label id="action" translation="[66,0]" width="100" height="30" vertAlign="center" color="0xFFF9F3FF">
+              <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="18" />
+            </Label>
+          </Group>
+          <Group id="moveHint" translation="[206,0]">
+            <Poster translation="[0,3]" width="24" height="24" uri="pkg:/images/icon-scroll.png" blendColor="0xCCD0D8FF" />
+            <Label translation="[32,0]" width="80" height="30" vertAlign="center" text="Move" color="0xCCD0D8FF">
+              <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="18" />
+            </Label>
+          </Group>
+          <Group id="backHint" translation="[380,0]">
+            <Poster translation="[0,3]" width="24" height="24" uri="pkg:/images/icon-back.png" blendColor="0xCCD0D8FF" />
+            <Label translation="[32,0]" width="52" height="30" vertAlign="center" text="Back" color="0xCCD0D8FF">
+              <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="18" />
+            </Label>
+          </Group>
+        </Group>
+      </Group>
+    </Group>
+  </children>
+</component>

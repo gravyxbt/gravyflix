@@ -30,9 +30,9 @@ sub Main()
     onKeyEvent("playonly", true)
     check(m.top.control = "", "Play-only does not pause")
     check(onKeyEvent("back", true), "Video Back sends an explicit exit command")
-    check(m.top.exitRequested = 1, "Back is delivered even when native Video would consume it")
+    check(m.top.exitRequested = 1 and m.top.backHeld, "Back is delivered with the current button state")
     check(not onKeyEvent("back", false), "Back release does not send a second command")
-    check(m.top.exitRequested = 1, "Exactly one exit command per Back press")
+    check(m.top.exitRequested = 1 and not m.top.backHeld, "Exactly one exit command per Back press")
     check(not onKeyEvent("right", true), "Native seeking preserved")
     check(not onKeyEvent("options", true), "Native Options preserved")
     ' Native seek confirmation must not be replaced with control=resume.
@@ -63,13 +63,37 @@ sub Main()
     m.top.state = "playing"
     m.top.position = 30
     m.top.duration = 1200
+    m.top.enableTrickPlay = true
     m.top.intro = {start:30,end:65}
     m.top.trickPlayBar = {visible:false}
     m.skipIntro = {visible:false}
     m.skipTimer = {control:""}
+    for each key in ["options", "replay", "left", "right", "fastforward", "rewind"]
+        resetIntroControls()
+        m.top.position = 15
+        updateSkipIntro()
+        check(not onKeyEvent(key,true) and not m.skipIntroUsed, "Cold-open " + key + " keeps the upcoming intro available")
+        m.top.position = 30
+        updateSkipIntro()
+        check(not onKeyEvent(key,false) and m.skipIntro.visible, "Key-up cannot dismiss a newly available intro")
+    end for
     resetIntroControls()
     updateSkipIntro()
     check(m.skipIntro.visible and m.skipTimer.control = "start", "Intro shows button and starts ten-second timer")
+    m.top.position = 34
+    m.top.state = "paused"
+    updateSkipIntro()
+    check(not m.skipIntro.visible and m.skipTimer.control = "stop", "A pause stops the intro clock")
+    m.top.state = "playing"
+    updateSkipIntro()
+    check(m.skipIntro.visible and m.skipTimer.duration = 6, "Resume only uses the six seconds left in this intro window")
+    m.nextUp = {visible:true}
+    updateSkipIntro()
+    check(not m.skipIntro.visible, "Only Up Next is drawn when it has OK priority")
+    m.nextUp.visible = false
+    updateSkipIntro()
+    check(m.skipIntro.visible, "Dismissing Up Next restores an eligible intro action")
+    m.nextUp = invalid
     m.top.control = ""
     check(onKeyEvent("OK", true), "Skip OK consumed")
     check(m.top.seek = 65 and m.top.control = "", "Skip seeks to marker without toggling pause")
@@ -104,6 +128,34 @@ sub Main()
     onKeyEvent("right",true)
     check(not m.skipIntro.visible, "Native seek dismisses button")
 
+    resetIntroControls()
+    m.top.enableTrickPlay = false
+    updateSkipIntro()
+    check(not m.skipIntro.visible and m.skipTimer.control = "stop", "A non-seekable video never advertises Skip intro")
+    m.top.enableTrickPlay = true
+    for each length in [64,65]
+        m.top.duration = length
+        updateSkipIntro()
+        check(not m.skipIntro.visible, "A skip cannot target the end of the stream or a later time")
+    end for
+    m.top.duration = 0
+    m.top.content = {length:60}
+    updateSkipIntro()
+    check(not m.skipIntro.visible, "Use the known content length until Video reports its own duration")
+    m.top.duration = 1200
+    updateSkipIntro()
+    check(m.skipIntro.visible, "An eligible skip can appear once the duration is known")
+    m.top.control = ""
+    m.top.seek = 0
+    m.top.enableTrickPlay = false
+    check(onKeyEvent("OK",true) and m.top.control = "" and m.top.seek = 0 and not m.skipIntro.visible, "A late restriction cannot seek or turn Skip into Pause")
+    onKeyEvent("OK",false)
+    m.top.enableTrickPlay = true
+    updateSkipIntro()
+    m.top.duration = 50
+    check(onKeyEvent("OK",true) and m.top.control = "" and m.top.seek = 0 and not m.skipIntro.visible, "A late runtime correction consumes a stale Skip click safely")
+    onKeyEvent("OK",false)
+
     ' A visually selected countdown never takes focus from this player.
     init()
     m.top.state = "playing"
@@ -114,6 +166,7 @@ sub Main()
     check(onKeyEvent("back",true), "First Back dismisses the visible countdown in the Video handler")
     check(m.nextUp.dismissed = 1 and m.top.exitRequested = 0, "Countdown cancellation does not exit playback")
     m.nextUp.visible = false ' Controller hides it; no focus change is required.
+    check(onKeyEvent("back",true) and m.top.exitRequested = 0, "Holding Back after countdown dismissal cannot exit the video")
     onKeyEvent("back",false)
     check(onKeyEvent("OK",true) and m.top.control = "pause", "OK can pause immediately after dismissal")
     onKeyEvent("OK",false)
@@ -131,7 +184,9 @@ sub Main()
     check(m.nextUp.activated = 1, "Held OK cannot activate next twice")
     onKeyEvent("OK",false)
     check(not onKeyEvent("right",true) and m.nextUp.releasedFocus = 1, "Seeking dismisses the visual countdown and remains native")
+    check(not m.nextUp.visible, "The countdown retires before the timeline can appear")
     resetTransportKeys()
+    m.nextUp.visible = true
     m.top.state = "playing"
     m.top.control = ""
     check(onKeyEvent("play",true) and m.top.control = "pause", "Pause still works while countdown is visible")

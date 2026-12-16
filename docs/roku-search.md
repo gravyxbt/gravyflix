@@ -8,10 +8,14 @@ already loaded by the channel; keystrokes do not call the server.
   Moving right out of the keyboard or choosing **Browse results** also works.
 - Navigate the artwork grid with the directional buttons. **OK** opens the existing
   movie title page or series season/episode browser.
+- Press **Play/Pause** on a result to play the movie or continue a series.
+  A series without a saved episode opens its season browser.
 - **Back** from a title returns to the same search query and focused result.
   Back from the results returns to the keyboard; Back from the keyboard leaves
   Search. Select Home, Movies or Shows in the navigation to leave Search directly.
 - **Clear** or the keyboard's clear key resets the query.
+- Changing viewers clears the search and returns to Home. Cancelling the profile
+  picker or selecting the current viewer keeps the search.
 
 Matching ignores case, Latin accents and common punctuation. Multiple words must
 all match somewhere in the title, principal cast or genres. Exact title matches
@@ -30,8 +34,8 @@ library responses build the normalized index once; search does not walk episode
 trees per keystroke. Background progress updates patch existing result nodes without
 changing the query, selected position or emitting title-selection commands.
 
-The native keyboard is measured after its graphics initialize and fitted inside a
-reserved area. Browse results and Clear occupy a separate action row below it,
+The standard keyboard renders at its native size. Taller or wider variants
+scale down to fit a 448 by 480 area. Browse results and Clear occupy a separate action row below it,
 with a gap between that row and the keyboard's own space/delete keys.
 
 ## Keyboard compatibility and device testing

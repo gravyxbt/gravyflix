@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The video owns remote input. This overlay reflects its current state. -->
+<component name="TransportBar" extends="Group">
+  <interface>
+    <field id="heading" type="assocarray" onChange="onHeading" />
+    <field id="paused" type="boolean" onChange="onState" />
+    <field id="keepCaptionsClear" type="boolean" value="false" onChange="onState" />
+    <field id="seekEnabled" type="boolean" alias="seekHint.visible" />
+    <field id="progress" type="assocarray" onChange="onProgress" />
+    <field id="captionStatus" type="string" onChange="onCaptionStatus" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/CinemaText.brs" />
+  <script type="text/brightscript" uri="TransportBar.brs" />
+  <children>
+    <Poster id="pausedShade" translation="[0,208]" width="1280" height="512" uri="pkg:/images/player-shade.png" />
+    <Poster id="playingShade" width="1280" height="480" uri="pkg:/images/player-shade-live.png" />
+    <Group id="transportLayout" translation="[64,416]">
+      <LayoutGroup layoutDirection="horiz" vertAlignment="center" itemSpacings="[8,16]">
+        <Poster id="stateIcon" width="24" height="24" blendColor="0xFF594CFF" />
+        <Label id="stateLabel" color="0xFFF9F3FF">
+          <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="19" />
+        </Label>
+        <Label id="episodeContext" width="972" color="0xDFE2E9FF">
+          <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="20" />
+        </Label>
+      </LayoutGroup>
+      <Label id="nowPlaying" translation="[-2,16]" width="916" height="72" vertAlign="center" color="0xFFF9F3FF">
+        <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="48" />
+      </Label>
+      <Label id="remaining" translation="[930,34]" width="222" height="44" horizAlign="right" vertAlign="center" color="0xFFF9F3FF">
+        <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="23" />
+      </Label>
+      <Group id="timeline" translation="[0,106]">
+        <Rectangle width="1152" height="6" color="0xFFFFFF55" />
+        <Rectangle id="played" width="0" height="6" color="0xFF5448FF" />
+        <Group id="seekRange" visible="false">
+          <Rectangle id="seekSpan" width="0" height="6" color="0xFF9A8EFF" />
+          <!-- Keep the tick above the playhead even on a short seek. -->
+          <Group id="seekOrigin" translation="[0,-14]">
+            <Rectangle width="5" height="23" color="0x090B10A0" />
+            <Rectangle translation="[1,0]" width="3" height="22" color="0xFFF9F3FF" />
+          </Group>
+        </Group>
+        <Poster id="playhead" width="22" height="22" uri="pkg:/images/playhead.png" />
+      </Group>
+      <Label id="elapsedTime" translation="[0,122]" height="32" color="0xFFF9F3FF" vertAlign="center">
+        <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="20" />
+      </Label>
+      <LayoutGroup id="seekReadout" translation="[576,138]" layoutDirection="horiz" horizAlignment="center"
+        vertAlignment="center" itemSpacings="[12,12,20,17,7]" visible="false">
+        <Label id="seekTarget" color="0xFFF9F3FF">
+          <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="24" />
+        </Label>
+        <Label text="·" color="0xCCD0D8FF">
+          <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="20" />
+        </Label>
+        <Label id="seekDelta" color="0xFF9A8EFF">
+          <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="21" />
+        </Label>
+        <Rectangle width="1" height="20" color="0xFFFFFF52" />
+        <Poster width="24" height="24" uri="pkg:/images/icon-back.png" blendColor="0xDFE2E9FF" />
+        <Label text="Back to cancel" color="0xDFE2E9FF">
+          <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="19" />
+        </Label>
+      </LayoutGroup>
+      <Label id="totalTime" translation="[902,122]" width="250" height="32" horizAlign="right" color="0xE2E3E8FF" vertAlign="center">
+        <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="20" />
+      </Label>
+      <Group translation="[0,190]">
+        <CinemaButton id="togglePlay" active="true" focusable="false" icon="play" text="Resume" variant="compact" />
+        <LayoutGroup translation="[206,26]" layoutDirection="horiz" vertAlignment="center" itemSpacings="[28]">
+          <LayoutGroup id="seekHint" layoutDirection="horiz" vertAlignment="center" itemSpacings="[9]">
+            <Poster width="24" height="24" blendColor="0xDFE2E9FF" uri="pkg:/images/icon-seek.png" />
+            <Label text="Seek" color="0xDFE2E9FF">
+              <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="20" />
+            </Label>
+          </LayoutGroup>
+          <LayoutGroup layoutDirection="horiz" vertAlignment="center" itemSpacings="[9]">
+            <Poster width="24" height="24" blendColor="0xDFE2E9FF" uri="pkg:/images/icon-up.png" />
+            <Label text="Hide" color="0xDFE2E9FF">
+              <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="20" />
+            </Label>
+          </LayoutGroup>
+        </LayoutGroup>
+        <LayoutGroup translation="[1152,26]" layoutDirection="horiz" horizAlignment="right" vertAlignment="center" itemSpacings="[10,20,20]">
+          <Poster width="26" height="26" blendColor="0xDFE2E9FF" uri="pkg:/images/icon-captions.png" />
+          <Label id="captionLabel" maxLines="1" ellipsizeOnBoundary="true" color="0xDFE2E9FF">
+            <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="20" />
+          </Label>
+          <Rectangle id="trackDivider" width="1" height="22" color="0xFFFFFF50" />
+          <LayoutGroup id="trackShortcut" layoutDirection="horiz" vertAlignment="center" itemSpacings="[9]">
+            <Poster width="24" height="24" uri="pkg:/images/icon-down.png" blendColor="0xFFF9F3FF" />
+            <Label text="Down for subtitles" color="0xFFF9F3FF">
+              <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="20" />
+            </Label>
+          </LayoutGroup>
+        </LayoutGroup>
+      </Group>
+    </Group>
+  </children>
+</component>

@@ -39,12 +39,12 @@ function BuildSearchIndex(movies as object) as object
                         if field = "genres" then genres = joined
                     end if
                 end for
-                index.Push({key:key, title:title, titleSort:LCase(MediaText(movie.title)),
+                index.Push({key:key, title:title, title_sort:LCase(MediaText(movie.title)),
                     cast:cast, genres:genres, movieData:movie})
             end if
         end if
     end for
-    index.SortBy("titleSort")
+    index.SortBy("title_sort")
     return index
 end function
 
@@ -66,7 +66,7 @@ function FindSearchMatches(index as object, query as string, limit = 150 as inte
             if Instr(1, entry.title, normalized) > 0 then score = 2
             if Left(entry.title, Len(normalized)) = normalized then score = 1
             if entry.title = normalized then score = 0
-            ranked.Push({rank:score.ToStr() + ":" + entry.titleSort, entry:entry})
+            ranked.Push({rank:score.ToStr() + ":" + entry.title_sort, entry:entry})
         end if
     end for
     ranked.SortBy("rank")

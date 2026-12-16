@@ -34,11 +34,34 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
-    ' Only an unconsumed Up from the top boundary leaves the list.
-    if key = "up"
+    ' Play works from any shelf. Left at the row boundary reaches both hero
+    ' actions without replacing the highlighted title on the way to row zero.
+    if key = "play"
         pair = m.list.rowItemFocused
         if pair.Count() < 2 then return false
-        if pair[0] = 0
+        ' A horizontal step can still be interpolating even with immediate row
+        ' changes. Commit the destination before Play, just as native OK does.
+        column = m.list.currFocusColumn
+        destination = pair[1]
+        if column <> invalid and column >= 0
+            if column > destination + 0.001 then destination = -Int(-column + 0.001)
+            if column < pair[1] - 0.001 then destination = Int(column + 0.001)
+        end if
+        item = itemAt([pair[0],destination])
+        if item = invalid and destination <> pair[1]
+            destination = pair[1]
+            item = itemAt(pair)
+        end if
+        if item = invalid then return false
+        if destination <> pair[1] then m.list.jumpToRowItem = [pair[0],destination]
+        m.top.selectedItem = item
+        m.top.primaryRequested++
+        return true
+    end if
+    if key = "up" or key = "left"
+        pair = m.list.rowItemFocused
+        if pair.Count() < 2 then return false
+        if (key = "up" and pair[0] = 0) or (key = "left" and pair[1] = 0)
             m.top.exitUp++
             return true
         end if
@@ -50,7 +73,7 @@ function captureFocus() as object
     pair = m.list.rowItemFocused
     item = itemAt(pair)
     if item = invalid then return {row:0,column:0,rowKey:"",id:invalid}
-    return {row:pair[0],column:pair[1],rowKey:item.homeRowKey,id:item.movieData.id}
+    return {row:pair[0],column:pair[1],rowKey:item.homeRowKey,id:item.mediaId}
 end function
 
 sub restoreFocus(anchor as object)
@@ -61,7 +84,10 @@ sub restoreFocus(anchor as object)
     for i = 0 to root.GetChildCount() - 1
         row = root.GetChild(i)
         if row.GetChildCount() > 0
-            if row.GetChild(0).homeRowKey = anchor.rowKey then rowIndex = i
+            if row.GetChild(0).homeRowKey = anchor.rowKey
+                rowIndex = i
+                exit for
+            end if
         end if
     end for
     row = root.GetChild(rowIndex)
@@ -69,7 +95,10 @@ sub restoreFocus(anchor as object)
     column = anchor.column
     if column >= row.GetChildCount() then column = row.GetChildCount() - 1
     for i = 0 to row.GetChildCount() - 1
-        if row.GetChild(i).movieData.id = anchor.id then column = i
+        if row.GetChild(i).mediaId = anchor.id
+            column = i
+            exit for
+        end if
     end for
     m.list.jumpToRowItem = [rowIndex,column]
     onFocused()

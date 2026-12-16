@@ -2,58 +2,108 @@
 <component name="ShowBrowser" extends="Group">
   <interface>
     <field id="showData" type="assocarray" onChange="onShow" alwaysNotify="true" />
+    <field id="fromSearch" type="boolean" />
     <field id="episodeRequested" type="integer" alwaysNotify="true" />
     <field id="selectedEpisode" type="assocarray" alwaysNotify="true" />
     <function name="focusBrowser" />
     <function name="focusEpisodes" />
     <function name="selectEpisodeId" />
+    <function name="updateProgress" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/HomeData.brs" />
-  <script type="text/brightscript" uri="ShowBrowser.brs" />
   <script type="text/brightscript" uri="pkg:/source/TitleData.brs" />
   <script type="text/brightscript" uri="pkg:/source/SubtitleLabels.brs" />
+  <script type="text/brightscript" uri="pkg:/source/CinemaText.brs" />
+  <script type="text/brightscript" uri="ShowBrowser.brs" />
   <children>
-    <Rectangle width="1280" height="720" color="0x080E18FF" />
-    <Poster id="showArt" width="1280" height="340" uri="pkg:/images/hero-fallback.png" loadWidth="1280" loadHeight="340" loadDisplayMode="scaleToZoom" opacity="0.3" />
-    <Poster width="1280" height="354" uri="pkg:/images/hero-shade.png" />
-    <Label translation="[64,32]" width="600" height="30" text="MY MEDIA  /  TV SHOWS" color="0x8BBFFFFF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans-Bold.ttf" size="20" />
+    <Rectangle width="1280" height="720" color="0x090B10FF" />
+    <Poster id="showArt" translation="[392,0]" width="888" height="384"
+      loadWidth="888" loadHeight="384" loadDisplayMode="scaleToZoom"
+      loadingBitmapUri="pkg:/images/hero-fallback.png" failedBitmapUri="pkg:/images/hero-fallback.png" />
+    <Poster width="1280" height="384" uri="pkg:/images/series-shade.png" />
+    <!-- A portrait stays intact when there is no widescreen photo. -->
+    <Group id="posterFrame" translation="[850,16]" visible="false">
+      <Poster width="240" height="340" uri="pkg:/images/poster-matte.png" />
+      <Poster id="showPoster" translation="[20,20]" width="200" height="300"
+        loadWidth="200" loadHeight="300" loadDisplayMode="scaleToFit" />
+    </Group>
+
+    <Group id="seriesCopy" translation="[64,38]">
+      <Rectangle translation="[0,5]" width="4" height="18" color="0xFF5448FF" />
+      <Label translation="[16,0]" width="78" height="28" text="SERIES" vertAlign="center" color="0xFFF9F3FF">
+        <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="18" />
+      </Label>
+      <Label id="summary" translation="[100,0]" width="510" height="28" vertAlign="center" color="0xCCD0D8FF">
+        <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="19" />
+      </Label>
+      <Label id="showTitle" translation="[-2,28]" width="616" height="98" vertAlign="center" wrap="true" maxLines="2" lineSpacing="1" color="0xFFF9F3FF">
+        <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="54" />
+      </Label>
+      <Label id="showDescription" translation="[0,128]" width="608" height="89" wrap="true" maxLines="3" lineSpacing="1"
+        ellipsizeOnBoundary="true" color="0xF1F1F2FF">
+        <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="20" />
+      </Label>
+      <Label id="showCast" translation="[0,222]" width="610" height="28" color="0xCCD0D8FF">
+        <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="18" />
+      </Label>
+      <Group id="captionLine" translation="[0,252]">
+        <Poster width="24" height="24" uri="pkg:/images/icon-captions.png" opacity="0.84" />
+        <Label id="showSubtitles" translation="[33,0]" width="577" height="28" color="0xCCD0D8FF">
+          <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="18" />
+        </Label>
+      </Group>
+    </Group>
+
+    <Label id="seasonHeading" translation="[64,342]" width="240" height="36" text="Seasons" horizAlign="center" color="0xFFF9F3FF">
+      <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="25" />
     </Label>
-    <Label id="showTitle" translation="[64,86]" width="1136" height="56" color="0xF3F7FFFF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans-Bold.ttf" size="38" />
+    <Label id="episodeHeading" translation="[348,342]" width="628" height="36" text="Episodes" color="0xFFF9F3FF">
+      <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="25" />
     </Label>
-    <Label id="summary" translation="[64,150]" width="1120" height="32" color="0xBAC8DBFF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="22" />
+    <Label id="episodeCount" translation="[996,345]" width="200" height="30" horizAlign="right" color="0xCCD0D8FF">
+      <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="19" />
     </Label>
-    <Label id="showDescription" translation="[64,190]" width="1136" height="84" wrap="true" color="0xDFE7F2FF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="22" />
-    </Label>
-    <Label id="showCast" translation="[64,280]" width="1136" height="28" color="0xADBFD5FF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="19" />
-    </Label>
-    <Label id="preview" translation="[64,318]" width="1136" height="32" color="0xE0E8F4FF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="22" />
-    </Label>
-    <Label id="episodeSubtitles" translation="[64,356]" width="1136" height="24" color="0xA8CBDFFF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="18" />
-    </Label>
-    <Rectangle translation="[64,386]" width="1136" height="1" color="0x28384CFF" />
-    <Label translation="[80,398]" width="280" height="30" text="SEASONS" color="0x91A6C0FF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans-Bold.ttf" size="18" />
-    </Label>
-    <Label id="episodeHeading" translation="[400,398]" width="790" height="30" text="EPISODES" color="0x91A6C0FF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans-Bold.ttf" size="18" />
-    </Label>
-    <LabelList id="seasons" translation="[64,438]" itemSize="[280,54]" itemSpacing="[0,6]" numRows="3" vertFocusAnimationStyle="floatingFocus" color="0xC7D5E7FF" focusedColor="0x08101CFF" focusBitmapBlendColor="0x80BAFFFF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="23" />
-      <Font role="focusedFont" uri="pkg:/fonts/DejaVuSans-Bold.ttf" size="23" />
+    <Poster id="episodeScroll" translation="[1174,346]" width="24" height="24"
+      uri="pkg:/images/icon-scroll.png" blendColor="0xCCD0D8FF" visible="false" />
+    <!-- Commit the season immediately so a fast Right/OK opens its own episodes. -->
+    <LabelList id="seasons" skipFocusAnimations="true" translation="[64,388]" itemSize="[240,56]" itemSpacing="[0,6]" numRows="4"
+      vertFocusAnimationStyle="floatingFocus" textHorizAlign="center" color="0xE6E7EBFF" focusedColor="0x090B10FF"
+      focusBitmapUri="pkg:/images/season-focus.png" focusBitmapBlendColor="0xFFF9F3FF"
+      focusFootprintBitmapUri="pkg:/images/season-focus.png" focusFootprintBlendColor="0xFFFFFF24">
+      <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="22" />
+      <Font role="focusedFont" uri="pkg:/fonts/Outfit-Bold.ttf" size="22" />
     </LabelList>
-    <LabelList id="episodes" translation="[384,438]" itemSize="[816,54]" itemSpacing="[0,6]" numRows="3" vertFocusAnimationStyle="floatingFocus" color="0xC7D5E7FF" focusedColor="0x08101CFF" focusBitmapBlendColor="0x80BAFFFF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="22" />
-      <Font role="focusedFont" uri="pkg:/fonts/DejaVuSans-Bold.ttf" size="22" />
-    </LabelList>
-    <Label translation="[64,666]" width="1140" height="28" text="↑ ↓ Browse    ← → Seasons / Episodes    OK Details    Back Return" color="0x91A6C0FF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="18" />
+    <MarkupList id="episodes" translation="[328,388]" itemComponentName="EpisodeRow"
+      itemSize="[888,56]" itemSpacing="[0,6]" numRows="4" vertFocusAnimationStyle="floatingFocus"
+      drawFocusFeedbackOnTop="false" focusBitmapUri="pkg:/images/episode-focus.png" focusBitmapBlendColor="0xFFF9F3FF"
+      focusFootprintBitmapUri="pkg:/images/episode-focus.png" focusFootprintBlendColor="0xFFFFFF19" />
+    <Label id="empty" translation="[348,400]" width="832" height="36" text="No episodes available." visible="false" color="0xCCD0D8FF">
+      <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="22" />
     </Label>
+
+    <Rectangle translation="[64,644]" width="1152" height="1" color="0xFFFFFF26" />
+    <Group translation="[64,655]">
+      <Group id="primaryHint">
+        <Poster width="54" height="28" uri="pkg:/images/nav-focus.png" opacity="0.15" />
+        <Label width="54" height="28" text="OK" horizAlign="center" vertAlign="center" color="0xFFF9F3FF">
+          <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="17" />
+        </Label>
+        <Label id="actionHint" translation="[66,0]" width="92" height="28" vertAlign="center" color="0xFFF9F3FF">
+          <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="18" />
+        </Label>
+      </Group>
+      <Group id="returnHint" translation="[164,0]">
+        <Poster translation="[0,3]" width="22" height="22" uri="pkg:/images/icon-back.png" blendColor="0xCCD0D8FF" />
+        <Label id="destination" translation="[28,0]" width="80" height="28" vertAlign="center" color="0xCCD0D8FF">
+          <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="18" />
+        </Label>
+      </Group>
+      <Label id="preview" translation="[302,0]" width="318" height="28" vertAlign="center" color="0xCCD0D8FF">
+        <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="18" />
+      </Label>
+      <Label id="episodeSubtitles" translation="[636,0]" width="516" height="28" vertAlign="center" horizAlign="right" color="0xCCD0D8FF">
+        <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="18" />
+      </Label>
+    </Group>
   </children>
 </component>

@@ -1,4 +1,6 @@
 sub init()
+    ' During loading the view itself holds focus until a control is ready.
+    if m.top.HasField("focusable") then m.top.focusable = true
     m.hero = m.top.FindNode("hero")
     m.rows = m.top.FindNode("rows")
     m.nav = m.top.FindNode("nav")
@@ -7,7 +9,11 @@ sub init()
     m.browseTab = "home"
     m.statusPanel = m.top.FindNode("statusPanel")
     m.status = m.top.FindNode("status")
-    m.notice = m.top.FindNode("notice")
+    m.statusDetail = m.top.FindNode("statusDetail")
+    m.statusDiagnostic = m.top.FindNode("statusDiagnostic")
+    m.retry = m.top.FindNode("retry")
+    m.loading = m.top.FindNode("loading")
+    m.emptyHeading = "Your library is empty"
     m.noticeTimer = m.top.FindNode("noticeTimer")
     m.hasMovies = false
     m.updatingCache = false
@@ -15,16 +21,30 @@ sub init()
     m.showsRow = -1
     m.rows.ObserveField("focusedItem", "onMovieFocused")
     m.rows.ObserveField("selectionRequested", "onMovieSelected")
+    m.rows.ObserveField("primaryRequested", "onRowPlay")
     m.rows.ObserveField("exitUp", "focusHero")
     m.hero.ObserveField("playRequested", "onHeroPlay")
+    m.hero.ObserveField("detailsRequested", "onHeroDetails")
     m.hero.ObserveField("exitUp", "focusNavigation")
     m.hero.ObserveField("exitDown", "focusRows")
     m.nav.ObserveField("exitDown", "focusHero")
     m.nav.ObserveField("activated", "onNavigation")
     m.search.ObserveField("titleRequested", "onSearchSelected")
+    m.search.ObserveField("playRequested", "onSearchPlay")
     m.search.ObserveField("exitRequested", "leaveSearch")
     m.search.ObserveField("exitUp", "focusNavigation")
+    m.retry.ObserveField("buttonSelected", "onRetry")
     m.noticeTimer.ObserveField("fire", "clearNotice")
+end sub
+
+sub resetForProfile()
+    m.inSearch = false
+    m.search.visible = false
+    m.search.CallFunc("resetQuery")
+    m.browseTab = "home"
+    m.nav.selectedTab = "home"
+    ' Rebuild the shelves and search index without the old viewer's progress.
+    m.top.movies = []
 end sub
 
 sub onMoviesChanged()
@@ -46,7 +66,7 @@ sub onMoviesChanged()
                 mediaId:HomeItemKey(entry.movieData.id), title: entry.title, description: entry.description
                 metadataLine: entry.metadataLine, cardImage: entry.cardImage
                 portraitArt: entry.portraitArt, heroImage: entry.heroImage
-                progress: entry.progress, movieData: entry.movieData, homeRowKey: definition.key
+                progress: entry.progress, movieData: entry.movieData, homeRowKey: definition.key, historySort: entry.history_sort
             })
         end for
     end for
@@ -56,25 +76,82 @@ sub onMoviesChanged()
         m.hero.content = root.GetChild(0).GetChild(0)
         m.top.statusText = ""
         onStatus()
-        m.rows.CallFunc("jumpToRow", 0)
+        if not m.top.visible then return
+        ' A refresh can reload the catalog while Search is open.
+        ' Never send remote focus to a shelf that the viewer cannot see.
+        if m.inSearch
+            m.search.CallFunc("focusSearch")
+        else
+            m.nav.selectedTab = "home"
+            m.rows.CallFunc("jumpToRow", 0)
+        end if
     else
-        m.top.statusText = "No movies yet." + Chr(10) + "Add movies to your library, scan it, then press OK to refresh."
+        m.top.statusText = m.emptyHeading + Chr(10) + "Add movies or episodes to your media folder, then scan your library."
     end if
 end sub
 
 sub onStatus()
     showingStatus = m.top.statusText <> ""
+    clearNotice()
+    m.loading.control = "stop"
     m.statusPanel.visible = showingStatus
-    m.status.text = m.top.statusText
+    m.statusDiagnostic.text = ""
+    m.nav.brandOnly = showingStatus
     m.search.visible = not showingStatus and m.inSearch
     m.hero.visible = not showingStatus and m.hasMovies and not m.inSearch
     m.rows.visible = not showingStatus and m.hasMovies and not m.inSearch
-    if showingStatus then m.top.SetFocus(true)
+    if not showingStatus
+        m.retry.visible = false
+        return
+    end if
+    m.top.FindNode("marker").opacity = 1
+    ' Keep the viewer's next step above the button and diagnostics below it.
+    lines = m.top.statusText.Split(Chr(10))
+    CinemaLabel(m.status, lines[0], true)
+    m.retry.visible = lines.Count() > 1
+    if lines.Count() = 1
+        m.statusDetail.text = ""
+        m.loading.control = "start"
+        focusHome()
+        return
+    end if
+    CinemaLabel(m.statusDetail, lines[1])
+    if lines.Count() > 2
+        diagnostics = []
+        for i = 2 to lines.Count() - 1
+            diagnostics.Push(lines[i])
+        end for
+        CinemaLabel(m.statusDiagnostic, diagnostics.Join(Chr(10)))
+    end if
+    m.offerScan = lines[0] = m.emptyHeading
+    if m.offerScan
+        m.retry.text = "Scan library"
+        m.retry.icon = "list"
+        m.retry.translation = [64,392]
+    else
+        m.retry.text = "Try again"
+        m.retry.icon = "restart"
+        m.retry.translation = [64,416]
+    end if
+    focusHome()
+end sub
+
+sub onRetry()
+    if not m.top.visible or not m.statusPanel.visible or not m.retry.visible then return
+    if not m.retry.HasFocus() then return
+    if m.offerScan
+        m.top.refreshRequested++
+    else
+        m.top.retryRequested++
+    end if
 end sub
 
 sub focusHome()
+    if not m.top.visible then return
     if m.hasMovies and m.top.statusText = ""
         if m.inSearch then m.search.CallFunc("focusSearch") else focusRows()
+    else if m.statusPanel.visible and m.retry.visible
+        m.retry.SetFocus(true)
     else
         m.top.SetFocus(true)
     end if
@@ -86,16 +163,25 @@ end sub
 
 sub focusHero()
     if not m.hasMovies or m.top.statusText <> "" then return
-    if m.inSearch then m.search.CallFunc("focusSearch") else m.hero.SetFocus(true)
+    if m.inSearch then m.search.CallFunc("focusSearch") else m.hero.CallFunc("focusAction")
 end sub
 
 sub focusNavigation()
+    if not m.top.visible or m.nav.brandOnly then return
     m.nav.SetFocus(true)
 end sub
 
 sub onMovieFocused()
     item = m.rows.focusedItem
-    if item <> invalid then m.hero.content = item
+    if item = invalid then return
+    m.hero.content = item
+    if m.inSearch or m.updatingCache then return
+    ' Movies and Shows are jumps within Home. Keep the chosen tab only
+    ' while browsing its shelf, without moving the RowList cursor.
+    selectedTab = m.nav.selectedTab
+    if (selectedTab = "movies" and item.homeRowKey <> "all") or (selectedTab = "shows" and item.homeRowKey <> "shows")
+        m.nav.selectedTab = "home"
+    end if
 end sub
 
 sub onMovieSelected()
@@ -112,14 +198,30 @@ sub onMovieSelected()
 end sub
 
 sub onHeroPlay()
-    if m.updatingCache = true then return
+    if m.updatingCache = true or not m.hero.visible then return
     if m.hero.content = invalid then return
     m.top.playMovie = m.hero.content.movieData
     m.top.playRequested++
 end sub
 
+sub onRowPlay()
+    if m.updatingCache or not m.rows.visible then return
+    item = m.rows.selectedItem
+    if item = invalid then return
+    m.top.playMovie = item.movieData
+    m.top.playRequested++
+end sub
+
+sub onHeroDetails()
+    if m.updatingCache = true or not m.hero.visible then return
+    if m.hero.content = invalid then return
+    m.top.selectedMovie = m.hero.content.movieData
+    m.top.titleRequested++
+end sub
+
 sub onNavigation()
     if m.top.statusText <> "" then return
+    clearNotice()
     if m.nav.activated = "profiles"
         m.top.profilesRequested++
         return
@@ -177,20 +279,26 @@ sub onSearchSelected()
     m.top.titleRequested++
 end sub
 
+sub onSearchPlay()
+    if not m.inSearch or not m.search.visible or m.updatingCache then return
+    m.top.playMovie = m.search.playMovie
+    m.top.playRequested++
+end sub
+
 sub showNotice(message as string)
-    m.notice.text = message
+    m.hero.notice = message
     m.noticeTimer.control = "stop"
     m.noticeTimer.control = "start"
 end sub
 
 sub clearNotice()
-    m.notice.text = ""
+    m.hero.notice = ""
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
-    if key = "options" and m.inSearch then return false
-    if key = "options" or (key = "OK" and m.top.statusText <> "")
+    ' OK belongs to the focused native control, including Scan library and Try again.
+    if key = "options" and not m.inSearch
         m.top.refreshRequested++
         return true
     end if
@@ -219,10 +327,11 @@ sub updateCachedMovies(movies as object)
                 presentation = MoviePresentation(movie)
                 item.movieData = movie
                 item.progress = presentation.progress
+                item.historySort = presentation.history_sort
             end if
         end for
     end for
-    removed = false
+    shelfChanged = false
     anchor = invalid
     for rowIndex = m.rows.content.GetChildCount() - 1 to 0 step -1
         row = m.rows.content.GetChild(rowIndex)
@@ -232,8 +341,8 @@ sub updateCachedMovies(movies as object)
                     item = row.GetChild(itemIndex)
                     if byId.DoesExist(item.mediaId)
                         if HomeResumeTarget(byId[item.mediaId]) = invalid
-                            if not removed then anchor = m.rows.CallFunc("captureFocus")
-                            removed = true
+                            if not shelfChanged then anchor = m.rows.CallFunc("captureFocus")
+                            shelfChanged = true
                             row.RemoveChild(item)
                         end if
                     end if
@@ -258,8 +367,8 @@ sub updateCachedMovies(movies as object)
             end for
         end if
         if not present
-            if not removed then anchor = m.rows.CallFunc("captureFocus")
-            removed = true
+            if not shelfChanged then anchor = m.rows.CallFunc("captureFocus")
+            shelfChanged = true
             if continueRow = invalid
                 continueRow = CreateObject("roSGNode", "ContentNode")
                 continueRow.title = "Continue Watching"
@@ -269,9 +378,28 @@ sub updateCachedMovies(movies as object)
             item.SetFields({mediaId:HomeItemKey(entry.movieData.id),title:entry.title, description:entry.description,
                 metadataLine:entry.metadataLine, cardImage:entry.cardImage,
                 portraitArt:entry.portraitArt, heroImage:entry.heroImage,
-                progress:entry.progress, movieData:entry.movieData, homeRowKey:"continue"})
+                progress:entry.progress, movieData:entry.movieData, homeRowKey:"continue", historySort:entry.history_sort})
         end if
     end for
+    if continueRow <> invalid
+        ' Sort small node references only. Reading every movieData field here
+        ' would copy all the episodes of every series onto the render thread.
+        ordered = []
+        for i = 0 to continueRow.GetChildCount() - 1
+            item = continueRow.GetChild(i)
+            ordered.Push({item:item, stamp:MediaText(item.historySort)})
+        end for
+        ordered.SortBy("stamp", "r")
+        for i = 0 to ordered.Count() - 1
+            item = ordered[i].item
+            if continueRow.GetChild(i).mediaId <> item.mediaId
+                if not shelfChanged then anchor = m.rows.CallFunc("captureFocus")
+                shelfChanged = true
+                continueRow.RemoveChild(item)
+                continueRow.InsertChild(item, i)
+            end if
+        end for
+    end if
     m.allRow = -1
     m.showsRow = -1
     for i = 0 to m.rows.content.GetChildCount() - 1
@@ -281,7 +409,7 @@ sub updateCachedMovies(movies as object)
             if item.homeRowKey = "shows" then m.showsRow = i
         end if
     end for
-    if removed then m.rows.CallFunc("restoreFocus", anchor)
+    if shelfChanged then m.rows.CallFunc("restoreFocus", anchor)
     m.hero.CallFunc("refreshAction")
     m.updatingCache = false
 end sub

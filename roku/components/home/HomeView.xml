@@ -5,32 +5,45 @@
     <field id="profilesRequested" type="integer" alwaysNotify="true" />
     <field id="movies" type="array" alwaysNotify="true" onChange="onMoviesChanged" />
     <field id="statusText" type="string" onChange="onStatus" />
+    <field id="searchOpen" type="boolean" alias="search.visible" />
     <field id="titleRequested" type="integer" alwaysNotify="true" />
     <field id="playRequested" type="integer" alwaysNotify="true" />
     <field id="selectedMovie" type="assocarray" alwaysNotify="true" />
     <field id="playMovie" type="assocarray" alwaysNotify="true" />
     <field id="refreshRequested" type="integer" alwaysNotify="true" />
+    <field id="retryRequested" type="integer" alwaysNotify="true" />
     <function name="focusHome" />
+    <function name="resetForProfile" />
     <function name="updateCachedMovies" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/HomeActions.brs" />
   <script type="text/brightscript" uri="pkg:/source/HomeData.brs" />
+  <script type="text/brightscript" uri="pkg:/source/CinemaText.brs" />
   <script type="text/brightscript" uri="HomeView.brs" />
   <children>
-    <Rectangle width="1280" height="720" color="0x080D14FF" />
-    <HeroPanel id="hero" translation="[0,78]" visible="false" />
-    <MediaRows id="rows" translation="[56,340]" visible="false" />
+    <Rectangle width="1280" height="720" color="0x090B10FF" />
+    <HeroPanel id="hero" visible="false" />
+    <MediaRows id="rows" translation="[48,344]" visible="false" />
     <SearchView id="search" visible="false" />
-    <TopNavigation id="nav" />
-    <Group id="statusPanel" translation="[64,214]">
-      <Label text="YOUR PERSONAL CINEMA" color="0x8DBDFFFF"><Font uri="pkg:/fonts/DejaVuSans.ttf" role="font" size="18" /></Label>
-      <Label id="status" translation="[0,44]" width="960" height="220" wrap="true" color="0xDCE6F4FF">
-        <Font uri="pkg:/fonts/DejaVuSans.ttf" role="font" size="25" />
+    <Group id="statusPanel">
+      <Poster translation="[320,0]" width="960" height="432" uri="pkg:/images/hero-fallback.png" />
+      <Poster width="1280" height="432" uri="pkg:/images/hero-shade.png" />
+      <Rectangle id="marker" translation="[64,238]" width="42" height="4" color="0xFF5448FF" />
+      <Label id="status" translation="[64,260]" width="846" height="54" color="0xFFF9F3FF">
+        <Font uri="pkg:/fonts/Outfit-Bold.ttf" role="font" size="36" />
       </Label>
+      <Label id="statusDetail" translation="[64,328]" width="916" height="72" wrap="true" maxLines="2" ellipsizeOnBoundary="true" color="0xDFE2E9FF">
+        <Font uri="pkg:/fonts/DM-Sans.ttf" role="font" size="22" />
+      </Label>
+      <CinemaButton id="retry" translation="[64,416]" variant="regular" text="Try again" visible="false" />
+      <Label id="statusDiagnostic" translation="[64,510]" width="1030" height="64" wrap="true" maxLines="2" ellipsizeOnBoundary="true" color="0xB6BBC6FF">
+        <Font uri="pkg:/fonts/DM-Sans.ttf" role="font" size="18" />
+      </Label>
+      <Animation id="loading" duration="1.6" repeat="true" easeFunction="linear">
+        <FloatFieldInterpolator fieldToInterp="marker.opacity" key="[0,0.5,1]" keyValue="[1,0.28,1]" />
+      </Animation>
     </Group>
-    <Label id="notice" translation="[64,696]" width="1152" height="24" color="0x9EAFC4FF">
-      <Font uri="pkg:/fonts/DejaVuSans.ttf" role="font" size="16" />
-    </Label>
+    <TopNavigation id="nav" brandOnly="true" />
     <Timer id="noticeTimer" duration="3" repeat="false" />
   </children>
 </component>

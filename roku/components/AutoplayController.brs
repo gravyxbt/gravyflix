@@ -6,6 +6,7 @@ sub initializeAutoplay()
     m.nextUp.ObserveField("releasedFocus", "releaseNextUpFocus")
     m.video.notificationInterval = 1
     m.video.ObserveField("position", "updateNextUp")
+    m.video.ObserveField("controlsVisible", "updateNextUp")
     resetAutoplay()
 end sub
 
@@ -29,7 +30,6 @@ sub prepareAutoplayForSelection()
     m.autoplayVisited[AutoplayId(m.selected)] = true
     m.nextItem = NextAutoplayItem(m.selected, m.movies, m.autoplayVisited)
     m.autoplayCancelled = false
-    m.nextUpReleased = false
     hideNextUp()
     if m.nextItem <> invalid
         m.nextUp.item = m.nextItem
@@ -47,12 +47,13 @@ sub updateNextUp()
     remaining = Int(duration - position + 0.999)
     if not MovieNextWindow(m.selected, duration, position)
         hideNextUp()
-        m.nextUpReleased = false
         return
     end if
     if remaining < 0 then remaining = 0
     m.nextUp.remaining = remaining
-    if not m.nextUpShown and not m.nextUpReleased and m.video.state = "playing"
+    if not m.nextUpShown and m.video.state = "playing"
+        ' Never reinterpret a menu selection or Pause as Play next.
+        if m.video.controlsVisible = true then return
         bar = m.video.trickPlayBar
         if bar <> invalid
             if bar.visible then return ' Never steal focus while the user is choosing a seek.
@@ -65,9 +66,9 @@ sub updateNextUp()
 end sub
 
 sub releaseNextUpFocus()
+    ' Temporary overlays yield OK back to the countdown when they close.
+    ' Back explicitly cancels autoplay for the remainder of this title.
     hideNextUp()
-    m.nextUpReleased = true
-    ' No focus handoff: the Video never gave up remote focus.
 end sub
 
 sub cancelAutoplay()
@@ -83,10 +84,11 @@ sub requestAutoplay()
     if AutoplayNeedsConfirmation(m.autoplayCount)
         m.confirmingAutoplay = true
         m.mode = "confirm"
+        m.video.controlsEnabled = false
         if m.video.state = "playing" then m.video.control = "pause"
-        dialog = CreateObject("roSGNode", "Dialog")
+        dialog = CreateObject("roSGNode", "StandardMessageDialog")
         dialog.title = "Are you still watching?"
-        dialog.message = "Three titles have started automatically." + Chr(10) + "Next: " + AutoplayLabel(m.nextItem)
+        dialog.message = ["Three titles have started automatically.", "Up next · " + AutoplayLabel(m.nextItem)]
         dialog.buttons = ["Yes, keep watching", "No, stop"]
         dialog.ObserveField("buttonSelected", "onAutoplayConfirmation")
         dialog.ObserveField("wasClosed", "onAutoplayPromptClosed")
@@ -128,6 +130,7 @@ sub beginAutoplayTransition()
     m.queuedAutoplay = m.nextItem
     m.autoplayCount++
     m.mode = "transition"
+    m.video.controlsEnabled = false
     ' Prevent stale position/key state and release the previous cache heartbeat.
     hideNextUp()
     if m.playbackTask <> invalid
