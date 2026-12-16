@@ -35,6 +35,6 @@ function requestJson(path as string, method as string, body = "" as string, clea
         end if
     end while
     transfer.AsyncCancel()
-    return {error: "Media server timed out. Press Play to retry."}
+    return {error: "The media server timed out."}
 end function
 

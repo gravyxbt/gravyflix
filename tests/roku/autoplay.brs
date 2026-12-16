@@ -31,7 +31,6 @@ sub Main()
     m.mode="video"
     m.nextItem=movies[1]
     m.nextUpShown=false
-    m.nextUpReleased=false
     m.autoplayCancelled=false
     updateNextUp()
     check(m.nextUp.visible and m.nextUp.remaining=25,"Countdown appears at 25 seconds remaining")
@@ -47,8 +46,21 @@ sub Main()
     updateNextUp()
     check(not m.nextUp.visible,"Countdown does not steal active timeline focus")
     m.video.trickPlayBar.visible=false
+    m.video.controlsVisible = true
     updateNextUp()
+    check(not m.nextUp.visible, "Up Next waits while the subtitle selector or transport controls own OK")
+    m.video.controlsVisible = false
+    updateNextUp()
+    check(m.nextUp.visible, "Upcoming title is still offered when controls close")
+    m.video.controlsVisible = true
+    releaseNextUpFocus()
+    updateNextUp()
+    check(not m.nextUp.visible, "Opening controls temporarily suspends an active countdown")
+    m.video.controlsVisible = false
+    updateNextUp()
+    check(m.nextUp.visible and m.nextUp.remaining = 10, "Closing the overlay brings back the original countdown")
     cancelAutoplay()
+    updateNextUp()
     check(m.autoplayCancelled and not m.nextUp.visible,"Back cancels current autoplay")
     check(m.mode="video" and m.video.focus and m.video.focusChanges=0,"Countdown dismissal keeps Video focus without a handoff")
 
@@ -126,7 +138,6 @@ sub Main()
     m.video.position=6500
     m.nextItem=movies[1]
     m.autoplayCancelled=false
-    m.nextUpReleased=false
     hideNextUp()
     updateNextUp()
     check(m.nextUp.visible and m.nextUp.remaining=700,"Controller offers next movie at credits, preserves end countdown")

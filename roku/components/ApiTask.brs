@@ -7,7 +7,7 @@ sub fetchMovies()
         print "API: scanning library before refresh"
         error = scanBeforeRefresh(m.top.scanUrl)
         if error <> ""
-            m.top.result = {error: error}
+            m.top.result = {error: error, scanFailed: true}
             return
         end if
     end if
@@ -73,7 +73,7 @@ sub fetchMovies()
     print "API: received "; movies.Count(); " movies"
     previous = m.top.knownProgress
     if previous = invalid then previous = {}
-    result = LibraryProgressResult(movies, previous, m.top.progressOnly)
+    result = LibraryProgressResult(movies, previous, m.top.progressOnly, m.top.savedTitles)
     if m.top.progressOnly then print "API: changed progress for "; result.movies.Count(); " titles"
     m.top.result = result
 end sub

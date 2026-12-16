@@ -4,46 +4,57 @@
     <field id="movies" type="array" alwaysNotify="true" onChange="onLibraryChanged" />
     <field id="selectedMovie" type="assocarray" />
     <field id="titleRequested" type="integer" alwaysNotify="true" />
+    <field id="playMovie" type="assocarray" />
+    <field id="playRequested" type="integer" alwaysNotify="true" />
     <field id="exitRequested" type="integer" alwaysNotify="true" />
     <field id="exitUp" type="integer" alwaysNotify="true" />
     <function name="focusSearch" />
+    <function name="resetQuery" />
     <function name="updateCachedMovies" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/HomeData.brs" />
+  <script type="text/brightscript" uri="pkg:/source/HomeActions.brs" />
   <script type="text/brightscript" uri="pkg:/source/SearchData.brs" />
   <script type="text/brightscript" uri="pkg:/source/SearchLayout.brs" />
+  <script type="text/brightscript" uri="pkg:/source/CinemaText.brs" />
   <script type="text/brightscript" uri="SearchView.brs" />
   <children>
-    <Label translation="[64,104]" width="1100" height="44" text="Search your library" color="0xF3F7FFFF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans-Bold.ttf" size="30" />
-    </Label>
-    <Label translation="[64,156]" width="448" height="32" wrap="true" text="Find movies and shows by title, cast or genre." color="0xADBFD5FF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="20" />
-    </Label>
-    <Group id="keyboardHost" translation="[64,200]" />
+    <Poster width="1280" height="720" loadWidth="640" loadHeight="360"
+      uri="pkg:/images/atmosphere.png" opacity="0.45" />
+    <!-- Keep the standard keyboard at its native size. Bound larger variants
+         during their first layout pass so the bottom keys never cover actions. -->
+    <Group id="keyboardHost" translation="[64,106]" clippingRect="[0,0,448,480]" />
     <Group id="actions" translation="[64,612]">
-      <Rectangle id="actionFocus" width="224" height="48" color="0x233D5DFF" visible="false" />
-      <Label width="224" height="48" text="Browse results" horizAlign="center" vertAlign="center" color="0xF3F7FFFF">
-        <Font role="font" uri="pkg:/fonts/DejaVuSans-Bold.ttf" size="20" />
+      <CinemaButton id="browse" variant="wide" text="Browse results" icon="list" />
+      <CinemaButton id="clear" translation="[272,0]" variant="compact" text="Clear" icon="clear" />
+    </Group>
+    <Rectangle translation="[562,110]" width="1" height="554" color="0xFFF9F324" />
+    <Label id="resultCount" translation="[646,111]" width="560" height="40"
+      vertAlign="center" color="0xFFF9F3FF">
+      <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="28" />
+    </Label>
+    <!-- Play reads itemFocused. Commit a directional step before a quick Play. -->
+    <MarkupGrid id="results" translation="[630,157]" itemComponentName="MovieCard" skipFocusAnimations="true"
+      itemSize="[240,144]" itemSpacing="[24,8]" numColumns="2" numRows="3"
+      drawFocusFeedback="false" vertFocusAnimationStyle="fixedFocus" visible="false" />
+    <Group id="empty" translation="[574,284]">
+      <Poster translation="[272,0]" width="72" height="72" loadWidth="72" loadHeight="72"
+        uri="pkg:/images/search-empty.png" />
+      <Label id="emptyHeading" translation="[0,93]" width="616" height="48"
+        text="Search your library" horizAlign="center" color="0xFFF9F3FF">
+        <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="35" />
       </Label>
-      <Label translation="[238,0]" width="182" height="48" text="Clear" horizAlign="center" vertAlign="center" color="0xADBFD5FF">
-        <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="20" />
+      <Label id="emptyDetail" translation="[0,149]" width="616" height="46"
+        text="Enter a title, actor or genre." horizAlign="center" color="0xCCD0D8FF">
+        <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="21" />
       </Label>
     </Group>
-    <Label id="resultCount" translation="[584,154]" width="632" height="30" color="0x8BBFFFFF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans-Bold.ttf" size="20" />
+    <Label id="preview" translation="[646,613]" width="564" height="32" color="0xFFF9F3FF">
+      <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="21" />
     </Label>
-    <MarkupGrid id="results" translation="[574,192]" itemComponentName="MovieCard"
-      itemSize="[240,144]" itemSpacing="[22,12]" numColumns="2" numRows="3"
-      drawFocusFeedback="false" vertFocusAnimationStyle="fixedFocus" visible="false" />
-    <Label id="empty" translation="[584,234]" width="620" height="150" wrap="true" color="0xC6CEDAFF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="24" />
-    </Label>
-    <Label id="preview" translation="[584,656]" width="632" height="30" color="0xCBD5E1FF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="18" />
-    </Label>
-    <Label translation="[64,678]" width="480" height="26" wrap="true" text="Play/Pause: results    Back: keyboard / menu" color="0x91A6C0FF">
-      <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="17" />
+    <Label id="hint" translation="[646,650]" width="564" height="28" visible="false"
+      text="Play/Pause jumps to results" color="0xCCD0D8FF">
+      <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="18" />
     </Label>
     <Timer id="keyboardLayoutDelay" duration="0.15" repeat="true" />
     <Timer id="queryDelay" duration="0.18" repeat="false" />

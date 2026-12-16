@@ -4,27 +4,47 @@ sub init()
     m.layoutDelay = m.top.FindNode("keyboardLayoutDelay")
     m.layoutDelay.ObserveField("fire", "fitKeyboard")
     m.layoutAttempts = 0
-    m.actionFocus = m.top.FindNode("actionFocus")
+    m.browse = m.top.FindNode("browse")
+    m.clearButton = m.top.FindNode("clear")
+    m.browse.ObserveField("buttonSelected", "onBrowseSelected")
+    m.clearButton.ObserveField("buttonSelected", "onClearSelected")
+    m.hint = m.top.FindNode("hint")
     m.index = []
     m.zone = "keyboard"
-    m.actionIndex = 0
+    m.playHeld = false
     m.rebuilding = false
     m.keyboard = CreateObject("roSGNode", "DynamicMiniKeyboard")
     if m.keyboard = invalid then m.keyboard = CreateObject("roSGNode", "MiniKeyboard")
-    m.keyboard.scale = [0.78, 0.78]
     m.top.FindNode("keyboardHost").AppendChild(m.keyboard)
     if m.keyboard.HasField("domain") then m.keyboard.domain = "generic"
     if m.keyboard.textEditBox <> invalid
         if m.keyboard.textEditBox.HasField("maxTextLength") then m.keyboard.textEditBox.maxTextLength = 75
     end if
     if m.keyboard.HasField("keyGrid")
-        if m.keyboard.keyGrid.HasField("horizWrapping") then m.keyboard.keyGrid.horizWrapping = false
+        if m.keyboard.keyGrid <> invalid
+            keys = m.keyboard.keyGrid
+            if keys.HasField("horizWrap") then keys.horizWrap = false
+            if keys.HasField("vertWrap") then keys.vertWrap = false
+            if keys.HasField("horizWrapping") then keys.horizWrapping = false
+        end if
     end if
     m.keyboard.ObserveField("text", "onQueryChanged")
     m.delay.ObserveField("fire", "applyQuery")
     m.grid.ObserveField("itemFocused", "onResultFocused")
     m.grid.ObserveField("itemSelected", "onResultSelected")
-    m.top.FindNode("empty").text = "Start typing to find something to watch."
+    updateActions()
+end sub
+
+' Called before Home replaces the profile's catalog. Do not give the hidden
+' keyboard focus or schedule a search against the outgoing viewer's results.
+sub resetQuery()
+    m.zone = "keyboard"
+    m.playHeld = false
+    m.keyboard.text = ""
+    m.delay.control = "stop"
+    m.layoutDelay.control = "stop"
+    m.grid.content = invalid
+    m.grid.visible = false
 end sub
 
 sub onLibraryChanged()
@@ -47,7 +67,7 @@ sub applyQuery()
     m.delay.control = "stop"
     selected = resultAt(m.grid.itemFocused)
     selectedKey = ""
-    if selected <> invalid then selectedKey = SearchItemKey(selected.movieData)
+    if selected <> invalid then selectedKey = selected.mediaId
     matches = FindSearchMatches(m.index, m.keyboard.text)
     root = CreateObject("roSGNode", "ContentNode")
     position = 0
@@ -56,19 +76,22 @@ sub applyQuery()
         item = root.CreateChild("MovieContent")
         item.SetFields({mediaId:SearchItemKey(movie),title:entry.title,description:entry.description,metadataLine:entry.metadataLine,
             cardImage:entry.cardImage,portraitArt:entry.portraitArt,heroImage:entry.heroImage,
-            progress:entry.progress,movieData:movie,homeRowKey:"search"})
+            progress:entry.progress,movieData:movie,homeRowKey:"search",browseEpisodes:HomeActionLabel(movie) = "Episodes"})
         if SearchItemKey(movie) = selectedKey then position = root.GetChildCount() - 1
     end for
     m.rebuilding = true
     m.grid.content = root
     m.grid.visible = root.GetChildCount() > 0
     m.top.FindNode("empty").visible = not m.grid.visible
+    m.hint.visible = m.grid.visible
     if matches.normalized = ""
         m.top.FindNode("resultCount").text = ""
-        m.top.FindNode("empty").text = "Start typing to find something to watch."
+        m.top.FindNode("emptyHeading").text = "Search your library"
+        m.top.FindNode("emptyDetail").text = "Enter a title, actor or genre."
     else if matches.total = 0
-        m.top.FindNode("resultCount").text = "No results"
-        m.top.FindNode("empty").text = "No titles match your search." + Chr(10) + "Try a shorter title, actor name or genre."
+        m.top.FindNode("resultCount").text = ""
+        m.top.FindNode("emptyHeading").text = "No matches"
+        m.top.FindNode("emptyDetail").text = "Try part of a title, another name or a genre."
     else
         count = matches.total.ToStr() + " results"
         if matches.total = 1 then count = "1 result"
@@ -79,13 +102,31 @@ sub applyQuery()
     m.rebuilding = false
     onResultFocused()
     if not m.grid.visible and m.zone = "results" then focusKeyboard()
+    updateActions()
 end sub
 
 sub onResultFocused()
     item = resultAt(m.grid.itemFocused)
     text = ""
-    if item <> invalid then text = item.title + "  ·  " + item.metadataLine
-    m.top.FindNode("preview").text = text
+    if item <> invalid
+        text = item.title
+        if item.metadataLine <> "" then text += "  ·  " + item.metadataLine
+    end if
+    CinemaLabel(m.top.FindNode("preview"), text)
+    updateResultHint(item)
+end sub
+
+' A series without a resume target opens its seasons from either button.
+' Keep this as a scalar on the result so focusing it never copies a series.
+sub updateResultHint(item as dynamic)
+    if m.zone <> "results"
+        m.hint.text = "Play/Pause jumps to results"
+        return
+    end if
+    m.hint.text = "OK to open   ·   Play/Pause to watch   ·   Back to edit"
+    if item <> invalid
+        if item.browseEpisodes = true then m.hint.text = "OK or Play/Pause for episodes   ·   Back to edit"
+    end if
 end sub
 
 sub onResultSelected()
@@ -96,7 +137,20 @@ sub onResultSelected()
     m.top.titleRequested++
 end sub
 
+sub playFocusedResult()
+    if m.rebuilding or not m.grid.visible or not m.grid.HasFocus() then return
+    ' itemSelected belongs to the last OK. Play acts on the current highlight.
+    item = resultAt(m.grid.itemFocused)
+    if item = invalid then return
+    movie = item.movieData
+    if movie = invalid then return
+    m.top.playMovie = movie
+    m.top.playRequested++
+end sub
+
 sub focusSearch()
+    ' A title can receive key-up after the grid handed off playback.
+    m.playHeld = false
     if m.zone = "results" and m.grid.visible
         focusResults(false)
     else
@@ -106,37 +160,65 @@ end sub
 
 sub focusKeyboard()
     m.zone = "keyboard"
-    m.actionFocus.visible = false
+    updateActions()
     m.keyboard.SetFocus(true)
     m.layoutAttempts = 0
     m.layoutDelay.control = "start"
+    fitKeyboard()
 end sub
 
 sub focusResults(flush = true as boolean)
     if flush then applyQuery()
     if not m.grid.visible then return
     m.zone = "results"
-    m.actionFocus.visible = false
+    updateActions()
     m.grid.SetFocus(true)
 end sub
 
-sub focusActions()
+sub focusActions(chooseClear = false as boolean)
+    if m.keyboard.text = "" then return
+    if m.zone = "keyboard"
+        ' A fast Down after typing should use the new results, even during debounce.
+        if m.delay.control = "start" then applyQuery()
+    end if
     m.zone = "actions"
-    m.top.SetFocus(true)
-    m.actionFocus.visible = true
-    m.actionFocus.translation = [m.actionIndex * 238, 0]
+    updateActions()
+    if chooseClear or not m.grid.visible then m.clearButton.SetFocus(true) else m.browse.SetFocus(true)
 end sub
 
-sub clearQuery()
+sub updateActions()
+    ' A library refresh can remove the last match while Browse has focus.
+    if not m.grid.visible and m.browse.HasFocus() then m.clearButton.SetFocus(true)
+    m.browse.opacity = 1
+    m.clearButton.opacity = 1
+    if not m.grid.visible then m.browse.opacity = .45
+    if m.keyboard.text = "" then m.clearButton.opacity = .45
+    updateResultHint(resultAt(m.grid.itemFocused))
+end sub
+
+sub onBrowseSelected()
+    if m.zone = "actions" and m.browse.HasFocus() and m.grid.visible then focusResults(false)
+end sub
+
+sub onClearSelected()
+    if m.zone <> "actions" or not m.clearButton.HasFocus() or m.keyboard.text = "" then return
     m.keyboard.text = ""
-    applyQuery()
     focusKeyboard()
+    applyQuery()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    if key = "play" and not press then m.playHeld = false
     if not press then return false
     if key = "play"
-        focusResults()
+        ' Holding the shortcut from the keyboard must not launch the first hit.
+        if m.playHeld = true then return true
+        m.playHeld = true
+        if m.zone = "results"
+            playFocusedResult()
+        else
+            focusResults(m.delay.control = "start")
+        end if
         return true
     end if
     if m.zone = "results"
@@ -146,11 +228,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
     else if m.zone = "actions"
         if key = "left" or key = "right"
-            m.actionIndex = 0
-            if key = "right" then m.actionIndex = 1
-            focusActions()
-        else if key = "OK"
-            if m.actionIndex = 0 then focusResults() else clearQuery()
+            focusActions(key = "right")
         else if key = "up" or key = "back"
             focusKeyboard()
         else if key = "down"
@@ -195,6 +273,7 @@ sub updateCachedMovies(movies as object)
         if byId.DoesExist(key)
             movie = byId[key]
             item.movieData = movie
+            item.browseEpisodes = HomeActionLabel(movie) = "Episodes"
             item.progress = MoviePresentation(movie).progress
         end if
     end for
@@ -205,9 +284,11 @@ end sub
 sub fitKeyboard()
     ' Native textures can finish constructing after init; bounded retries measure
     ' their final footprint instead of treating the widget as a fixed-size image.
-    placement = SearchKeyboardPlacement(m.keyboard.localBoundingRect())
+    bounds = m.keyboard.localBoundingRect()
+    placement = SearchKeyboardPlacement(bounds)
     if placement <> invalid
         m.keyboard.scale = [placement.scale, placement.scale]
+        placement.translation[0] += (448 - bounds.width * placement.scale) / 2
         m.keyboard.translation = placement.translation
     end if
     m.layoutAttempts++

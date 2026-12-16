@@ -59,7 +59,7 @@ sub preparePlayback()
         else if not ready
             message = "Preparing compatible playback"
             if data.progress <> invalid then message = message + " (" + data.progress.ToStr() + "%)"
-            m.top.statusText = message + Chr(10) + "First playback may take a few minutes. Back cancels."
+            m.top.statusText = message + Chr(10) + "First playback may take a few minutes."
         end if
         if token = "" then return
         ' Keep the cache entry leased while Video plays. No networking on the render thread.

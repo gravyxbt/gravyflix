@@ -103,9 +103,8 @@ only when you need an override; the backend works without any override files.
 4. Upload it to the Roku Development Application Installer and select Install
    or Replace. Replacing the package updates the development app.
 5. Launch the development app from Roku Home. Use Options (*) on the home screen
-   to scan/refresh. During playback, OK pauses/resumes or confirms a native seek;
-   Options opens Roku's caption controls. A series' Resume action and its Continue
-   Watching card resume the saved episode directly.
+   to scan and refresh. A series' Resume action and its Continue Watching card
+   resume the saved episode directly.
 
 To package from the shell:
 
@@ -128,12 +127,56 @@ unset DEVPASSWORD
 ```
 
 The top navigation includes Home, Movies, Shows, and Search. Search matches titles,
-cast and genres locally as you type. Press Play/Pause to browse results, OK to open
-a title, and Back to return to the same query and card. See [Roku search](docs/roku-search.md).
+cast and genres locally as you type. Press Play/Pause to reach results. On a
+highlighted card, OK opens details and Play/Pause starts or resumes playback.
+Back returns to the same query and card. See [Roku search](docs/roku-search.md).
 Movies and Shows jump directly to their library shelves. Back
 from a title or series returns to the same row and card without reloading the
 library. Progress refreshes in the background without moving your selection.
 Press Options (*) on the home screen to explicitly scan and refresh.
+
+Press Play/Pause on any shelf to use the featured title's primary action. Press
+Left on the first card of any shelf or Up from the first shelf to reach the
+featured buttons. Choose **Details**
+or **Episodes** to browse without starting playback. On a title page, use Left
+and Right to choose **Play** or **Resume**, **Start over** when available, and
+**More info** for the full synopsis and original file details. Scroll with Up
+and Down, then press OK or Back to close. Press Options (*) on the title page
+to choose a playback mode. The checkmark identifies the current setting.
+
+### Roku playback controls
+
+| Remote | During a movie or episode |
+| --- | --- |
+| OK or Play/Pause | Pause or resume. OK also confirms a seek, Skip intro or Up next when that action is visible. |
+| Up | Show progress for five seconds during playback. While paused, hide or restore the bar and any pending seek preview. Resuming with the bar hidden keeps the original time. |
+| Down | Open **Subtitles** while playing or paused. Use Up and Down to browse, OK to select and Left or Back to cancel. |
+| Left, Right | While paused, preview ten seconds back or forward. Hold to move faster. OK or Play/Pause plays from the new time. Back cancels. During playback these keys use Roku's timeline. |
+| Rewind, Fast Forward, Replay | Use Roku's built-in playback controls. The app's progress bar yields to the native timeline. |
+| Options (*) | Open Roku's system caption controls. |
+| Back | Cancel a seek preview, close the subtitle panel, cancel Up next or return to the title page. |
+
+With captions enabled, the pause bar moves to the top, even while Roku is
+still finding subtitle tracks. It shows elapsed time, total duration, time
+left and a playhead once the runtime is known. Until Roku reports the duration,
+seeking uses its built-in controls. If seeking is disabled, the bar hides
+the Seek hint and still shows your place. An episode also shows the series and
+chapter. Up next returns when you close the controls. If the video finishes
+with the countdown still hidden, the app returns to the title page.
+Changing a subtitle track leaves the playback position alone.
+**Roku captions** sets the caption mode for the whole device. Choosing a
+language while captions are off highlights **On** and waits for confirmation.
+Inside Subtitles, Right opens the caption settings row and Left goes back.
+See [subtitle availability and conversion](docs/subtitles.md).
+
+### Roku assets
+
+The Roku package includes its fonts, controls and fallback artwork. To redraw
+the controls and gradient masks after a design change, install `rsvg-convert`
+and run `python3 scripts/create-roku-ui-assets.py`. The optional
+[Blender scene generator](scripts/render-roku-backgrounds.py) recreates the three
+film-strip PNGs and an editable scene in `dist/roku-art` for review. Neither tool
+is needed to build the channel.
 
 View Roku logs with `telnet ROKU_IP 8085` or `nc ROKU_IP 8085` on the LAN. Do not
 share raw logs without reviewing titles, URLs and network information.

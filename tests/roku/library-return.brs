@@ -42,6 +42,14 @@ sub Main()
     onMovies()
     check(m.library.called = "untouched", "Unchanged progress never enters HomeView or SearchView")
     check(m.movies[0].title = "Updated progress", "Empty delta preserves the cached catalog")
+    m.preserveLibrary = false
+    m.task.result = {error:"Scan timed out",scanFailed:true}
+    onMovies()
+    check(m.retryScan and Instr(1,m.library.statusText,"scan your library") > 0, "Failure during an explicit scan offers the same scan again")
+    m.task.result = {error:"Request timed out after 15 seconds"}
+    onMovies()
+    check(not m.retryScan and Instr(1,m.library.statusText,"load your library") > 0, "A failed browse after a scan never requests another scan")
+    m.library.statusText = ""
     m.mode = "details"
     m.fromShow = false
     m.historyDirty = true

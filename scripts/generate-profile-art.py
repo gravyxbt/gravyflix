@@ -21,7 +21,4 @@ for name,(top,bottom) in PALETTE.items():
     img.putalpha(mask)
     for folder in [ROOT/'roku/images/profiles',ROOT/'backend/app/web/assets/profiles']:
         folder.mkdir(parents=True,exist_ok=True);img.save(folder/(name+'.png'),optimize=True)
-ring=Image.new('RGBA',(276,276));d=ImageDraw.Draw(ring)
-d.rounded_rectangle((4,4,271,271),radius=52,outline=(245,246,255,255),width=4)
-ring.save(ROOT/'roku/images/profiles/focus.png',optimize=True)
-print('Generated six profile avatars and Roku focus ring.')
+print('Generated six profile avatars.')

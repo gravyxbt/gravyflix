@@ -10,6 +10,7 @@ sub Main()
     ]
     index = BuildSearchIndex(library)
     check(index.Count() = 6, "Only top-level movies and series are indexed")
+    check(index[0].key = "4" and index[5].key = "show-office", "The search index is alphabetized independent of catalog order")
     hits = FindSearchMatches(index,"IRON MAN")
     check(hits.total = 2 and hits.items[0].id = 1, "Case-insensitive exact title ranks first")
     check(FindSearchMatches(index,"REYNOLDS").items[0].id = 3, "Actor surname search")

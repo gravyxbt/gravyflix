@@ -65,6 +65,20 @@ sub Main()
         {id:2,title:"Completed",completed:true,resume_position:0,duration:1200},
         {id:"show",title:"Show",kind:"show",continue_watching:true}])
     check(continuation.Count() = 2, "Delta builds only eligible Continue Watching entries")
+    history = [
+        {id:10,title:"Older",duration:1800,resume_position:120,history_updated_at:"2026-09-20T10:00:00Z"}
+        {id:11,title:"Most recent",duration:1800,resume_position:150,history_updated_at:"2026-09-21T17:00:00Z"}
+        {id:12,title:"Earlier today",duration:1800,resume_position:170,history_updated_at:"2026-09-21T08:00:00Z"}
+    ]
+    ordered = BuildHomeRows(history)[0].items
+    updates = BuildContinueEntries(history)
+    check(ordered[0].movieData.id = 11 and ordered[1].movieData.id = 12 and ordered[2].movieData.id = 10, "Recency uses full timestamps, independent of catalog order")
+    check(updates[0].movieData.id = 11 and updates[2].movieData.id = 10, "Partial updates use the same recency order")
+    edges = [{id:1,title:"Too early",duration:240,resume_position:15}, {id:2,title:"Ready",duration:240,resume_position:16}, {id:3,title:"End",duration:240,resume_position:210}]
+    shelf = BuildHomeRows(edges)[0]
+    delta = BuildContinueEntries(edges)
+    check(shelf.key = "continue" and shelf.items.Count() = 1 and shelf.items[0].movieData.id = 2, "First browse respects server resume boundaries")
+    check(delta.Count() = 1 and delta[0].movieData.id = 2, "Background refresh agrees with initial eligibility")
     print "PASS: Home data adapter"
 end sub
 

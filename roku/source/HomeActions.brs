@@ -20,11 +20,39 @@ end function
 function HomeActionLabel(item as dynamic) as string
     target = HomeResumeTarget(item)
     if target <> invalid
-        if item.kind = "show" and target.resume_position = 0 then return "▶  Next Episode"
-        return "▶  Resume"
+        if item.kind = "show" and target.resume_position = 0 then return "Next Episode"
+        return "Resume"
     end if
     if item <> invalid
         if item.kind = "show" then return "Episodes"
     end if
-    return "▶  Play"
+    return "Play"
+end function
+
+' Keep the work's own metadata on its card. In the hero, identify the exact
+' episode or time remaining before the viewer chooses to resume.
+function HomeHeroMetadata(movie as object, metadata as string) as string
+    target = HomeResumeTarget(movie)
+    if target <> invalid
+        if movie.kind = "show" and target.episode_number <> invalid
+            metadata = "S" + target.season_number.ToStr() + " E" + target.episode_number.ToStr()
+        end if
+        position = MediaNumber(target.resume_position)
+        remaining = MediaNumber(target.duration) - position
+        if position > 0 and remaining > 0
+            if metadata <> "" then metadata += "  ·  "
+            metadata += RuntimeLabel(remaining + 59) + " left"
+        end if
+    end if
+    if Type(movie.genres) = "roArray" or Type(movie.genres) = "Array"
+        for each genre in movie.genres
+            value = MediaText(genre)
+            if value <> ""
+                if metadata <> "" then metadata += "  ·  "
+                metadata += value
+                exit for
+            end if
+        end for
+    end if
+    return metadata
 end function

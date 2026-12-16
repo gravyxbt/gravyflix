@@ -2,18 +2,35 @@
 <component name="MediaVideo" extends="Video">
   <interface>
     <field id="exitRequested" type="integer" alwaysNotify="true" />
+    <field id="backHeld" type="boolean" />
     <field id="intro" type="assocarray" onChange="resetIntroControls" />
+    <field id="heading" type="assocarray" />
+    <field id="controlsEnabled" type="boolean" onChange="refreshPlayerControls" />
+    <field id="controlsVisible" type="boolean" />
   </interface>
+  <script type="text/brightscript" uri="pkg:/source/SubtitleMenuData.brs" />
+  <script type="text/brightscript" uri="pkg:/source/PlayerData.brs" />
+  <script type="text/brightscript" uri="PlayerControls.brs" />
+  <script type="text/brightscript" uri="SeekControls.brs" />
+  <script type="text/brightscript" uri="CaptionControls.brs" />
   <script type="text/brightscript" uri="MediaVideo.brs" />
   <script type="text/brightscript" uri="IntroControls.brs" />
   <children>
     <Timer id="skipTimer" duration="10" repeat="false" />
-    <Group id="skipIntro" translation="[988,602]" visible="false">
-      <Rectangle width="244" height="66" color="0xF2F5FAFF" />
-      <Label translation="[16,17]" width="212" height="32" text="Skip Intro   OK" color="0x101722FF">
-        <Font role="font" uri="pkg:/fonts/DejaVuSans-Bold.ttf" size="22" />
+    <Timer id="controlsTimer" duration="5" repeat="false" />
+    <!-- Remote shortcuts are legends. Video owns the matching key events. -->
+    <Group id="skipIntro" translation="[1000,616]" visible="false" focusable="false">
+      <Poster width="216" height="52" uri="pkg:/images/skip-prompt.png" />
+      <Label translation="[12,10]" width="46" height="32" horizAlign="center" vertAlign="center" text="OK" color="0x101218FF">
+        <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="18" />
       </Label>
+      <Label translation="[72,0]" width="104" height="52" text="Skip intro" vertAlign="center" color="0xFFF9F3FF">
+        <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="21" />
+      </Label>
+      <Poster translation="[178,15]" width="22" height="22" uri="pkg:/images/icon-skip.png" blendColor="0xFFF9F3FF" />
     </Group>
-    <NextUpOverlay id="nextUp" translation="[788,514]" visible="false" />
+    <NextUpOverlay id="nextUp" translation="[704,500]" visible="false" />
+    <TransportBar id="transportBar" visible="false" />
+    <PlayerMenu id="subtitleMenu" visible="false" />
   </children>
 </component>

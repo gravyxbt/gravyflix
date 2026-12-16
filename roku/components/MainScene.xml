@@ -3,8 +3,11 @@
   <script type="text/brightscript" uri="pkg:/source/HomeActions.brs" />
   <script type="text/brightscript" uri="pkg:/source/HomeData.brs" />
   <script type="text/brightscript" uri="pkg:/source/TitleData.brs" />
+  <script type="text/brightscript" uri="pkg:/source/PlayerData.brs" />
   <script type="text/brightscript" uri="pkg:/source/Config.brs" />
   <script type="text/brightscript" uri="pkg:/source/ProgressData.brs" />
+  <script type="text/brightscript" uri="pkg:/source/CinemaText.brs" />
+  <script type="text/brightscript" uri="TitleView.brs" />
   <script type="text/brightscript" uri="MainScene.brs" />
   <script type="text/brightscript" uri="HistoryController.brs" />
   <script type="text/brightscript" uri="ProfileController.brs" />
@@ -18,26 +21,100 @@
     <ProfilePicker id="profilePicker" visible="false" />
     <ShowBrowser id="showBrowser" visible="false" />
     <Group id="details" visible="false">
-      <Poster id="poster" translation="[64,80]" width="280" height="420" loadDisplayMode="scaleToFit"
-        loadingBitmapUri="pkg:/images/default-poster.png" failedBitmapUri="pkg:/images/default-poster.png" />
-      <Label id="movieTitle" translation="[392,80]" width="800" height="100" wrap="true" font="font:LargeBoldSystemFont" />
-      <Label id="titleMetadata" translation="[392,188]" width="800" height="30" color="0xA8B8CCFF">
-        <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="20" />
-      </Label>
-      <Label id="movieInfo" translation="[392,228]" width="800" height="174" wrap="true" color="0xDFE7F2FF">
-        <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="22" />
-      </Label>
-      <Label id="titleCast" translation="[392,408]" width="800" height="56" wrap="true" color="0xADBFD5FF">
-        <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="20" />
-      </Label>
-      <Label id="subtitleHint" translation="[392,474]" width="800" height="28" color="0xA8CBDFFF">
-        <Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="20" />
-      </Label>
-      <Label id="audioHint" translation="[392,588]" width="800" height="52" wrap="true" color="0x94A3B8FF" />
-      <Button id="play" translation="[392,510]" text="Play" />
-      <Button id="restart" translation="[680,510]" text="Start over" visible="false" />
-      <Label id="backHint" translation="[64,658]" text="Back  Movies" color="0x94A3B8FF" />
+      <!-- A wide image has a fixed decode budget. The matte fades to solid ink
+           before both image edges, including on a completely white backdrop. -->
+      <Rectangle width="1280" height="720" color="0x090B10FF" />
+      <Poster id="titleArt" translation="[192,0]" width="1088" height="612"
+        loadWidth="960" loadHeight="540" loadDisplayMode="scaleToZoom"
+        loadingBitmapUri="pkg:/images/hero-fallback.png" failedBitmapUri="pkg:/images/hero-fallback.png" />
+      <Poster width="1280" height="720" uri="pkg:/images/title-shade.png" />
+      <Group id="titlePortrait" translation="[764,52]" visible="false">
+        <Poster width="360" height="510" uri="pkg:/images/poster-matte.png" />
+        <Poster id="poster" translation="[30,30]" width="300" height="450"
+          loadWidth="300" loadHeight="450" loadDisplayMode="scaleToFit" />
+      </Group>
+      <Group translation="[64,40]">
+        <Poster translation="[0,3]" width="24" height="24" uri="pkg:/images/icon-back.png" blendColor="0xDFE2E9FF" />
+        <Label id="backHint" translation="[34,0]" width="460" height="30" vertAlign="center" color="0xDFE2E9FF">
+          <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="20" />
+        </Label>
+      </Group>
+      <Group id="titleCopy">
+        <LayoutGroup id="titleStack" translation="[64,294]" layoutDirection="vert" vertAlignment="center"
+          itemSpacings="[3,2,14,10,0]">
+          <Group>
+            <Rectangle translation="[0,5]" width="4" height="18" color="0xFF5448FF" />
+            <Label id="titleContext" translation="[16,0]" width="600" height="28" color="0xFFF9F3FF" vertAlign="center">
+              <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="18" />
+            </Label>
+          </Group>
+          <Label id="movieTitle" width="642" wrap="true" lineSpacing="0" maxLines="2" color="0xFFF9F3FF">
+            <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="64" />
+          </Label>
+          <Label id="titleMetadata" width="632" color="0xE2E3E8FF">
+            <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="20" />
+          </Label>
+          <Label id="movieInfo" width="612" wrap="true" lineSpacing="0" maxLines="4" ellipsizeOnBoundary="true" color="0xF2F2F4FF">
+            <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="21" />
+          </Label>
+          <Label id="titleCast" width="622" color="0xCCD0D8FF">
+            <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="19" />
+          </Label>
+        </LayoutGroup>
+        <Group id="watchMeter" translation="[64,456]" visible="false">
+          <Rectangle translation="[0,12]" width="310" height="5" color="0xFFFFFF40" />
+          <Rectangle id="elapsed" translation="[0,12]" width="0" height="5" color="0xFF5448FF" />
+          <Label id="timeLeft" translation="[326,0]" width="300" height="30" vertAlign="center" color="0xFFF9F3FF">
+            <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="19" />
+          </Label>
+        </Group>
+        <Group id="titleActions" translation="[64,504]">
+          <CinemaButton id="play" text="Play" icon="play" variant="compact" />
+          <CinemaButton id="restart" translation="[192,0]" text="Start over" icon="restart" visible="false" />
+          <CinemaButton id="moreInfo" translation="[424,0]" text="More info" icon="about" visible="false" />
+        </Group>
+      </Group>
+      <Group id="infoPanel" visible="false">
+        <Rectangle translation="[64,111]" width="4" height="18" color="0xFF5448FF" />
+        <Label translation="[80,106]" text="MORE INFO" height="28" color="0xFFF9F3FF" vertAlign="center">
+          <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="18" />
+        </Label>
+        <Label id="infoHeading" translation="[62,138]" width="660" height="60" vertAlign="center" color="0xFFF9F3FF">
+          <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="42" />
+        </Label>
+        <ScrollableText id="infoBody" translation="[64,214]" width="650" height="306"
+          scrollbarTrackBitmapUri="pkg:/images/reader-track.9.png" scrollbarThumbBitmapUri="pkg:/images/reader-thumb.9.png"
+          lineSpacing="4" color="0xF2F2F4FF">
+          <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="22" />
+        </ScrollableText>
+        <CinemaButton id="infoClose" translation="[64,544]" text="Close" icon="done" variant="compact" active="true" focusable="false" />
+        <Group id="scrollHint" translation="[268,555]" visible="false">
+          <Poster translation="[0,3]" width="24" height="24" uri="pkg:/images/icon-scroll.png" />
+          <Label translation="[32,0]" text="Scroll" height="30" vertAlign="center" color="0xDFE2E9FF">
+            <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="20" />
+          </Label>
+        </Group>
+      </Group>
+      <Rectangle translation="[64,622]" width="1152" height="1" color="0xFFFFFF26" />
+      <Group translation="[64,643]">
+        <Poster translation="[0,4]" width="26" height="26" uri="pkg:/images/icon-captions.png" blendColor="0xCCD0D8FF" />
+        <Label id="subtitleHint" translation="[36,0]" width="600" height="34" vertAlign="center" color="0xCCD0D8FF">
+          <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="19" />
+        </Label>
+        <LayoutGroup id="audioControls" translation="[1152,17]" layoutDirection="horiz" horizAlignment="right"
+          vertAlignment="center" itemSpacings="[10]">
+          <Poster width="24" height="24" uri="pkg:/images/icon-options.png" />
+          <Label id="audioHint" color="0xDFE2E9FF">
+            <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="19" />
+          </Label>
+        </LayoutGroup>
+      </Group>
+      <Animation id="titleReveal" duration="0.22" easeFunction="outQuad">
+        <FloatFieldInterpolator fieldToInterp="titleCopy.opacity" key="[0,1]" keyValue="[0.35,1]" />
+        <Vector2DFieldInterpolator fieldToInterp="titleCopy.translation" key="[0,1]" keyValue="[[0,10],[0,0]]" />
+      </Animation>
     </Group>
+    <PlayerMenu id="playbackMenu" visible="false" />
     <MediaVideo id="video" width="1280" height="720" visible="false" />
   </children>
 </component>

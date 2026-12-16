@@ -4,6 +4,13 @@ The bundled DejaVu Sans fonts retain their original license in
 `roku/fonts/LICENSE.txt`. That license applies independently of the project's
 source-code license.
 
+The Roku interface also bundles static weights of
+[Outfit](https://github.com/google/fonts/tree/main/ofl/outfit) and
+[DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans), distributed under
+the SIL Open Font License 1.1. See [Outfit's notice](roku/fonts/OFL-Outfit.txt)
+and [DM Sans's notice](roku/fonts/OFL-DMSans.txt) for the respective copyright
+and license terms.
+
 The included logo/channel icons and fallback/gradient images are Gravyflix branding
 and UI assets. Downloaded movie/show posters, screenshots from a personal media
 library, subtitles and video files are not included. Runtime downloads retain any

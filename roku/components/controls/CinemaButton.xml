@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep Button's native OK handling, focus, label announcement and buttonSelected event. -->
+<component name="CinemaButton" extends="Button">
+  <interface>
+    <field id="variant" type="string" value="regular" onChange="styleAction" />
+    <field id="icon" type="string" onChange="styleAction" />
+    <!-- For actions drawn by a parent that holds remote focus (e.g. the Video). -->
+    <field id="active" type="boolean" onChange="styleAction" />
+  </interface>
+  <script type="text/brightscript" uri="CinemaButton.brs" />
+  <children>
+    <!-- A remote key legend never receives focus, so it draws its own face. -->
+    <Poster id="legendSurface" height="52" visible="false" />
+    <LayoutGroup id="buttonContents" layoutDirection="horiz" horizAlignment="center"
+      vertAlignment="center" itemSpacings="[10]">
+      <Poster id="buttonGlyph" width="24" height="24" />
+      <Label id="buttonCaption" maxLines="1" ellipsizeOnBoundary="true">
+        <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="21" />
+      </Label>
+    </LayoutGroup>
+  </children>
+</component>

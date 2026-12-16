@@ -23,6 +23,17 @@ sub Main()
     check(updated[1].title = "untouched", "Other titles and catalog ordering stay intact")
     movie.completed = true
     check(LibraryProgressResult([show,movie],nextResult.versions,true).movies.Count() = 1, "Completion changes are detected")
+    saved = SavedTitleProgress([show,movie], {"101":true,"9001":true})
+    check(saved.Count() = 2 and saved[0].id = 101 and saved[0].resume_position = 225 and saved[1].completed, "Only requested episode and movie positions are returned")
+    check(saved[0].Count() = 4, "The UI receives only the progress fields")
+    check(SavedTitleProgress([show], {"12345":true}).Count() = 0, "An unrelated series produces no updates")
+    check(SavedTitleProgress([show], invalid).Count() = 0, "No pending saves require no extra positions")
+    movie.resume_position = 350
+    movie.completed = false
+    earlier = LibraryProgressResult([show,movie], nextResult.versions, true, {"101":true})
+    later = LibraryProgressResult([show,movie], earlier.versions, true, {"9001":true})
+    check(earlier.movies.Count() = 1 and later.movies.Count() = 0, "A prior in-flight browse can already include a newer save")
+    check(later.saved.Count() = 1 and later.saved[0].resume_position = 350, "A later acknowledgement still receives the authoritative position")
     print "PASS: Library progress deltas"
 end sub
 sub check(condition as boolean, message as string)

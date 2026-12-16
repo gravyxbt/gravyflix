@@ -1,22 +1,39 @@
 sub init()
+    m.pickerContent = m.top.FindNode("pickerContent")
     m.grid = m.top.FindNode("grid")
     m.manageButton = m.top.FindNode("manage")
+    m.retry = m.top.FindNode("retry")
+    m.heading = m.top.FindNode("heading")
+    m.subtitle = m.top.FindNode("subtitle")
     m.message = m.top.FindNode("message")
     m.profiles = []
     m.managing = false
     m.busy = false
     m.grid.ObserveField("itemSelected", "onSelected")
     m.manageButton.ObserveField("buttonSelected", "toggleManage")
+    m.retry.ObserveField("buttonSelected", "loadProfiles")
 end sub
 sub showPicker()
+    m.pickerContent.opacity = 1
     m.managing = false
-    m.top.SetFocus(true)
+    m.heading.text = "Who’s watching?"
+    loadProfiles()
+end sub
+sub loadProfiles()
+    m.subtitle.text = ""
+    m.message.translation = [80,328]
+    m.message.text = "Loading profiles…"
+    m.message.focusable = true
+    if m.top.visible then m.message.SetFocus(true)
+    m.grid.visible = false
+    m.manageButton.visible = false
+    m.retry.visible = false
     runRequest("list")
 end sub
 sub runRequest(action as string, profile = invalid as dynamic)
     if m.busy then return
     m.busy = true
-    m.message.text = "Loading profiles..."
+    if action <> "list" then m.message.text = "Saving profile…"
     m.task = CreateObject("roSGNode", "ProfilesTask")
     m.task.baseUrl = m.top.baseUrl
     m.task.action = action
@@ -31,16 +48,26 @@ end sub
 sub onResult(event as object)
     if not event.GetRoSGNode().IsSameNode(m.task) then return
     m.busy = false
+    m.message.focusable = false
     result = event.GetData()
     if result.error <> invalid
         m.message.text = result.error
-        if m.top.visible then m.top.SetFocus(true)
+        ' The generic task error suggests OK to retry, but a failed save
+        ' returns to the original profile, where OK opens the name editor.
+        if Instr(1, result.error, "press OK to retry") > 0
+            m.message.text = "Couldn’t load profiles. Check the server connection."
+            if m.grid.visible then m.message.text = "Couldn’t save the profile. Check the server connection."
+        end if
+        m.retry.visible = not m.grid.visible
+        if m.top.visible
+            if m.grid.visible then m.grid.SetFocus(true) else m.retry.SetFocus(true)
+        end if
         return
     end if
     if result.saved <> invalid
         m.top.profileEdited = result.saved
         m.top.preferredId = result.saved.id
-        runRequest("list")
+        loadProfiles()
         return
     end if
     m.profiles = result.profiles
@@ -62,27 +89,42 @@ sub renderProfiles()
         item.url = ProfileAvatarUri("slate")
         item.shortDescriptionLine1 = "+"
     end if
+    ' Center all available choices, including the optional Add profile slot.
     columns = root.GetChildCount()
-    if columns > 3 then columns = 3
     m.grid.numColumns = columns
-    m.grid.translation = [(1280 - columns * 210 - (columns - 1) * 24) / 2,286]
-    if root.GetChildCount() > 3 then m.grid.translation = [301,268]
+    m.grid.translation = profileRowPosition(columns)
     m.grid.content = root
+    m.grid.visible = true
     m.grid.jumpToItem = preferred
-    m.top.FindNode("heading").text = "Who’s watching?"
-    m.top.FindNode("subtitle").text = "Your stories. Your place in them."
-    m.manageButton.text = "Manage profiles"
-    m.message.text = "One library. A different journey for everyone."
-    if m.managing
-        m.top.FindNode("heading").text = "Make it yours."
-        m.top.FindNode("subtitle").text = "OK to edit a name. Options to change the look."
-        m.manageButton.text = "Done"
-        m.message.text = "Back returns to choosing a profile."
-    end if
+    m.manageButton.visible = true
+    m.retry.visible = false
+    m.message.translation = [80,610]
+    m.message.text = ""
+    updatePickerMode()
     if m.top.visible then m.grid.SetFocus(true)
 end sub
+function profileRowPosition(columns as integer) as object
+    return [(1280 - columns * 176 - (columns - 1) * 16) / 2,276]
+end function
+sub updatePickerMode()
+    if m.managing
+        m.heading.text = "Manage profiles"
+        m.subtitle.text = "OK to edit a name     ·     Options to change an avatar"
+        m.manageButton.text = "Done"
+        m.manageButton.icon = "done"
+        m.manageButton.variant = "compact"
+        m.manageButton.translation = [552,540]
+    else
+        m.heading.text = "Who’s watching?"
+        m.subtitle.text = ""
+        m.manageButton.text = "Manage profiles"
+        m.manageButton.icon = "manage"
+        m.manageButton.variant = "wide"
+        m.manageButton.translation = [512,540]
+    end if
+end sub
 sub onSelected()
-    if m.busy then return
+    if m.busy or not m.top.visible or not m.grid.visible or not m.grid.HasFocus() then return
     index = m.grid.itemSelected
     if index < 0 then return
     if index >= m.profiles.Count()
@@ -94,8 +136,12 @@ sub onSelected()
         m.top.activated++
     end if
 end sub
+function profileDraft(profile as object) as object
+    ' Keep failed edits out of the row used for playback and profile switching.
+    return {id:profile.id, name:profile.name, avatar:profile.avatar}
+end function
 sub editProfile(profile as object)
-    m.editing = profile
+    m.editing = profileDraft(profile)
     m.dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
     m.dialog.title = "Your profile name"
     m.dialog.text = profile.name
@@ -103,6 +149,9 @@ sub editProfile(profile as object)
     if m.dialog.textEditBox <> invalid then m.dialog.textEditBox.maxTextLength = 20
     m.dialog.ObserveField("buttonSelected", "onNameEntered")
     m.dialog.ObserveField("wasClosed", "onEditorClosed")
+    ' Leave only the film background behind the system keyboard. Its
+    ' footprint varies by device and can otherwise slice through the logo.
+    m.pickerContent.opacity = 0
     m.top.GetScene().dialog = m.dialog
 end sub
 sub onNameEntered()
@@ -119,20 +168,22 @@ sub onNameEntered()
         runRequest(action,m.editing)
     else
         m.dialog.close = true
-        m.grid.SetFocus(true)
     end if
 end sub
 sub toggleManage()
-    if m.busy then return
+    if m.busy or not m.top.visible or not m.grid.visible then return
     m.managing = not m.managing
-    renderProfiles()
+    ' Change the instructions in place so Done and Back preserve the highlighted profile.
+    updatePickerMode()
+    m.grid.SetFocus(true)
 end sub
 function onKeyEvent(key as string, press as boolean) as boolean
-    if not press then return false
+    if not press or not m.top.visible then return false
     if key = "back"
         if m.managing
             m.managing = false
-            renderProfiles()
+            updatePickerMode()
+            if not m.busy and m.grid.visible then m.grid.SetFocus(true)
         else
             if not m.top.canCancel then return false
             m.top.exitRequested++
@@ -140,13 +191,14 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if m.busy then return true
+    if not m.grid.visible then return true
     if key = "options"
         if not m.managing
             toggleManage()
-        else
+        else if m.grid.HasFocus()
             index = m.grid.itemFocused
             if index >= 0 and index < m.profiles.Count()
-                profile = m.profiles[index]
+                profile = profileDraft(m.profiles[index])
                 profile.avatar = NextProfileAvatar(profile.avatar)
                 runRequest("update",profile)
             end if
@@ -159,13 +211,11 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "up" and m.manageButton.HasFocus()
         m.grid.SetFocus(true)
         return true
-    else if key = "OK" and m.top.HasFocus()
-        runRequest("list")
-        return true
     end if
     return false
 end function
 
 sub onEditorClosed()
-    if m.top.visible and not m.busy then m.grid.SetFocus(true)
+    m.pickerContent.opacity = 1
+    if m.top.visible and m.grid.visible and not m.busy then m.grid.SetFocus(true)
 end sub

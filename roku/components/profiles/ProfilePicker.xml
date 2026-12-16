@@ -1,17 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<component name="ProfilePicker" extends="Group"><interface>
- <field id="canCancel" type="boolean"/><field id="profileEdited" type="assocarray" alwaysNotify="true"/>
- <field id="baseUrl" type="string"/><field id="preferredId" type="integer" value="1"/>
- <field id="selectedProfile" type="assocarray"/><field id="activated" type="integer" alwaysNotify="true"/>
- <field id="exitRequested" type="integer" alwaysNotify="true"/><function name="showPicker"/>
- </interface><script type="text/brightscript" uri="pkg:/source/ProfileData.brs"/><script type="text/brightscript" uri="ProfilePicker.brs"/>
- <children>
- <Rectangle width="1280" height="720" color="0x080C15FF"/>
- <Poster translation="[64,22]" width="220" height="64" uri="pkg:/images/gravyflix-logo.png" loadWidth="220" loadHeight="82" loadDisplayMode="scaleToZoom"/>
- <Label translation="[200,112]" width="880" height="26" text="A CINEMA FOR EVERYONE AT HOME" horizAlign="center" color="0x78849DFF"><Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="16"/></Label>
- <Label id="heading" translation="[160,152]" width="960" height="60" text="Who’s watching?" horizAlign="center"><Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="44"/></Label>
- <Label id="subtitle" translation="[160,218]" width="960" height="32" text="Your stories. Your place in them." horizAlign="center" color="0xA5AFC2FF"><Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="21"/></Label>
- <MarkupGrid id="grid" translation="[301,280]" itemComponentName="ProfileCard" itemSize="[210,164]" itemSpacing="[24,14]" numColumns="3" numRows="2" drawFocusFeedback="false" vertFocusAnimationStyle="fixedFocus"/>
- <Button id="manage" translation="[504,642]" text="Manage profiles"/>
- <Label id="message" translation="[64,690]" width="1152" height="26" horizAlign="center" color="0x97A6C1FF"><Font role="font" uri="pkg:/fonts/DejaVuSans.ttf" size="16"/></Label>
- </children></component>
+<component name="ProfilePicker" extends="Group">
+  <interface>
+    <field id="canCancel" type="boolean" />
+    <field id="profileEdited" type="assocarray" alwaysNotify="true" />
+    <field id="baseUrl" type="string" />
+    <field id="preferredId" type="integer" value="1" />
+    <field id="selectedProfile" type="assocarray" />
+    <field id="activated" type="integer" alwaysNotify="true" />
+    <field id="exitRequested" type="integer" alwaysNotify="true" />
+    <function name="showPicker" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/ProfileData.brs" />
+  <script type="text/brightscript" uri="ProfilePicker.brs" />
+  <children>
+    <Rectangle width="1280" height="720" color="0x090B10FF" />
+    <Poster width="1280" height="720" loadWidth="640" loadHeight="360"
+      uri="pkg:/images/atmosphere.png" opacity="0.72" />
+    <Group id="pickerContent">
+      <Poster translation="[535,66]" width="210" height="42" loadWidth="210" loadHeight="42"
+        uri="pkg:/images/wordmark.png" loadDisplayMode="scaleToFit" />
+      <Label id="heading" translation="[100,146]" width="1080" height="72" text="Who’s watching?"
+        horizAlign="center" vertAlign="center" color="0xFFF9F3FF">
+        <Font role="font" uri="pkg:/fonts/Outfit-Bold.ttf" size="54" />
+      </Label>
+      <Label id="subtitle" translation="[100,220]" width="1080" height="32"
+        horizAlign="center" vertAlign="center" color="0xCCD0D8FF">
+        <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="20" />
+      </Label>
+      <!-- All six slots fit a single row. Down always leads to the same action. -->
+      <MarkupGrid id="grid" translation="[72,276]" itemComponentName="ProfileCard"
+        itemSize="[176,234]" itemSpacing="[16,0]" numColumns="6" numRows="1"
+        drawFocusFeedback="false" vertFocusAnimationStyle="fixedFocus" visible="false" />
+      <CinemaButton id="manage" translation="[512,540]" text="Manage profiles"
+        variant="wide" icon="manage" visible="false" />
+      <Label id="message" translation="[80,610]" width="1120" height="68" wrap="true"
+        lineSpacing="0" horizAlign="center" vertAlign="center" color="0xCCD0D8FF">
+        <Font role="font" uri="pkg:/fonts/DM-Sans.ttf" size="21" />
+      </Label>
+      <CinemaButton id="retry" translation="[532,420]" text="Try again"
+        icon="restart" visible="false" />
+    </Group>
+  </children>
+</component>
